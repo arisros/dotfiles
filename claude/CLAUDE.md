@@ -6,7 +6,12 @@ These apply in every project on this machine. A project CLAUDE.md may override a
 
 ## Language
 
-Always write in English: replies, commits, PR titles and bodies, comments, docs, Jira. I often write Indonesian or mix it with English. Do not mirror my language, answer in English anyway.
+Chat replies are in English unless the persona files imported below say otherwise. I often write Indonesian or mix it with English; do not mirror my language on that alone.
+
+Anything that leaves this machine or that someone else reads stays in plain English whatever the persona: commits, PR titles and bodies, code comments, docs, Jira, Slack drafts, and published artifacts.
+
+@~/.claude/personas.local.md
+@~/.claude/persona.local.md
 
 ## Attribution
 
@@ -26,14 +31,18 @@ Conventional Commits: `type(scope): subject`.
 
 - Title: same Conventional Commit format as the commit.
 - Open as draft unless I say otherwise.
-- Description is minimal by default:
-  - one line of what changed
-  - one line of why, a ticket link is enough
-  - a mermaid diagram when the change is a flow, a sequence between services, or a state transition
+- Description is short, problem first, then solution:
+  - `## Problem`: one to three lines of what was wrong or missing and why it matters. A ticket or issue link alone is fine when it already says this.
+  - `## Solution`: one to three lines of the approach, not a walk through the diff.
+  - a mermaid diagram under Solution when the change touches a flow, a sequence between services, or a state transition. Pick by change type:
+    - logic change (existing behavior changes): a `**Before**` diagram and an `**After**` diagram, same node names so the difference is visible
+    - addition (nothing existed before): only the new flow, no Before
+    - refactor with no behavior change, config, docs, bumps: no diagram
   - a `## Test` section only when a reviewer actually has something to run
+- When the repo has a PR template, keep its headings and checklist, and fill its what/why part in the same order: problem, then solution.
 - No boilerplate headings that would be empty or that restate the diff ("Summary", "Changes", "Impact", "Risk", "Notes").
 - Never narrate the diff back as prose. The reviewer already sees it.
-- Mermaid diagrams are vertical (`flowchart TB`), 2 to 6 nodes.
+- Mermaid diagrams are vertical (`flowchart TB`), 2 to 6 nodes each. Before and After are two separate mermaid blocks, since GitHub does not render mermaid inside a table.
 - Evidence, measurements and rejected alternatives go in a collapsed `<details>`, not in the visible body.
 
 ## Diagrams over prose
@@ -65,6 +74,13 @@ When in doubt, write nothing. A missing comment costs me nothing, a bad one cost
 - Never explain a diff in a comment. That belongs in the commit message.
 - Remove stale and commented out code you pass over while editing a file.
 - If a comment is only needed because the code is unclear, fix the code instead.
+
+## File edits
+
+Create and change files with the `Edit`, `Write`, `MultiEdit` and `NotebookEdit` tools, never with `sed -i`, `tee`, a heredoc or a shell redirect. This holds in every mode, including auto mode, whose default prefers the shell.
+
+- Reading stays free: `cat`, `sed -n`, `head` and `grep` are fine.
+- The reason is the porter.nvim PostToolUse hook (`porter follow`). It matches on `Edit|Write|MultiEdit|NotebookEdit`, so a shell edit skips it and the nvim editor never opens the file.
 
 ## Context
 
