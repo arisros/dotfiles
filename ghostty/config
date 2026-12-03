@@ -5,3 +5,6 @@ macos-titlebar-style = hidden
 macos-non-native-fullscreen = true
 
 font-family = IBM Plex Mono
+
+# Paint the window padding with the edge cell's color, so tmux bars reach the window edge.
+window-padding-color = extend
