@@ -48,7 +48,6 @@ return {
 				"/usr/lib/jvm/*",
 				"/opt/homebrew/opt/openjdk*/libexec/openjdk.jdk/Contents/Home",
 				"/Library/Java/JavaVirtualMachines/*/Contents/Home",
-				"~/.sdkman/candidates/java/*",
 				"~/.local/share/mise/installs/java/*",
 			}
 			for _, pattern in ipairs(globs) do
