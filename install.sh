@@ -361,6 +361,7 @@ done
 
 
 ensure_tmux_bootstrap
+"$SCRIPT_DIR/__scripts__/install_ytta_hooks.sh" || warn 'ytta hooks not installed, see ytta doctor.'
 
 if [ -x "$SCRIPT_DIR/__scripts__/install_git_hooks.sh" ]; then
   log 'Installing versioned git hooks...'

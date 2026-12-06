@@ -71,6 +71,8 @@ flowchart LR
 
 TPM plugins track their default branch, so a push to `arisros/ytta` reaches a machine on its next sync. nvim is not touched: `lazy-lock.json` is machine-local.
 
+After the TPM step, `install_ytta_hooks.sh` runs `ytta install --claude --apply` against the machine's own `~/.claude/settings.json`, so editor follow (`@ytta-editor-follow on`) works on a clean install without a manual step.
+
 ## Stow map
 
 | Package | Target | OS |

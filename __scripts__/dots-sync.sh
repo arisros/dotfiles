@@ -67,6 +67,7 @@ if command -v tmux >/dev/null 2>&1; then
   if tmux info >/dev/null 2>&1; then
     tmux source-file "$HOME/.config/tmux/tmux.conf" || warn 'tmux reload'
   fi
+  "$REPO_DIR/__scripts__/install_ytta_hooks.sh" || warn 'ytta hooks'
 fi
 
 for plugin in "$HOME"/.zsh-plugins/*/; do
