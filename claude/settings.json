@@ -116,7 +116,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "test -f ~/.rtk_disabled && cat || rtk hook claude"
+            "command": "if [ -f ~/.rtk_disabled ] || ! command -v rtk >/dev/null 2>&1; then cat; else rtk hook claude; fi"
           }
         ]
       },
