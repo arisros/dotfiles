@@ -1,16 +1,4 @@
-# ── sandi ────────────────────────────────────────────────────────────────────
-# Thin wrapper around pass. Anything it does not recognise is forwarded
-# straight through, so `sandi show`, `sandi find`, `sandi insert` and
-# `sandi git` behave exactly like the pass equivalents. Additions:
-#
-#   sandi sync    pull --rebase then push
-#   sandi st      print the sync state
-#   sandi otpw    watch an OTP entry: live code, seconds left, copy each new code
-#
-# The store itself, the gpg keys and the remote are not configured here.
-# Set SANDI_REMOTE per machine in ~/.config/dotfiles/modules/sandi.zsh and run
-# __scripts__/sandi-setup.sh.
-
+# pass with sync, st, env and otpw added; see docs/secrets.md.
 : "${SANDI_DOTFILES:=$HOME/dotfiles}"
 : "${SANDI_STATE_SCRIPT:=$SANDI_DOTFILES/__scripts__/sandi-state.sh}"
 
@@ -59,15 +47,7 @@ _sandi_sync() {
   printf 'sandi: synced\n'
 }
 
-# sandi env VAR=entry [VAR=entry ...] -- command [args...]
-#
-# Resolves each entry and runs command with those variables set, and nothing
-# else changed. The values live in that one process and are never written to
-# disk, which is the whole point: a secret needed by one tool should not sit
-# in every shell's environment, let alone in a file.
-#
-# A missing entry is a warning, not a failure, so a tool that only needs two
-# of three keys still starts.
+# Secrets live only in the one child process; a missing entry warns so the tool still starts.
 _sandi_env() {
   local -a assignments envargs
   local arg name entry value

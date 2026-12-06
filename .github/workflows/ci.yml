@@ -74,6 +74,8 @@ jobs:
         run: |
           set -eux
           test -L "$HOME/.zshrc"
+          test -L "$HOME/.config/zsh/env.zsh"
+          test ! -L "$HOME/.config/zsh"
           test -e "$HOME/.config/nvim"
           # macOS-only modules must NOT be stowed on Linux
           test ! -e "$HOME/.config/sketchybar"

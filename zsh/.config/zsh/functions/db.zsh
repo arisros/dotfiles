@@ -1,16 +1,7 @@
-# Databases — rainfrog (TUI) shell layer.
-#
-# rainfrog config lives in ~/.config/rainfrog (stowed from dotfiles/rainfrog)
-# and is found through RAINFROG_CONFIG, exported in .zshrc.
-#
-# Passwords are never written to the config: rainfrog asks once per connection
-# and hands it to the OS keyring (Keychain on macOS, Secret Service on Linux),
-# so this file and the config stay committable.
-
 alias rf='rainfrog'
+alias qp='queuepeek'
 
-# ── Helpers ──────────────────────────────────────────────────────────────────
-# _rf_env_get <file> <key…> — first key with a non-empty, uncommented value wins.
+# _rf_env_get <file> <key...>: the first key with a non-empty, uncommented value.
 _rf_env_get() {
   local file="$1"; shift
   local key val
@@ -21,7 +12,6 @@ _rf_env_get() {
   return 1
 }
 
-# _rf_container_env <container> <key…> — same, but from a running container.
 _rf_container_env() {
   local name="$1"; shift
   local env_dump key val
@@ -33,12 +23,8 @@ _rf_container_env() {
   return 1
 }
 
-# ── Commands ─────────────────────────────────────────────────────────────────
-# rfdb [name-filter] — pick a running postgres/mysql container and open it.
-# Credentials come from the container's own env and published port, so every
-# compose stack works without hardcoding anything.
-# Set RFDB_ASK_PASSWORD=1 to let rainfrog prompt instead of reusing the
-# container's password (it is a local dev container either way).
+# rfdb [filter]: open a running postgres/mysql container with its own env and port.
+# RFDB_ASK_PASSWORD=1 lets rainfrog prompt instead of reusing the container's password.
 rfdb() {
   command -v docker >/dev/null 2>&1 || { echo "rfdb: docker not found" >&2; return 1; }
   command -v rainfrog >/dev/null 2>&1 || { echo "rfdb: rainfrog not installed (brew install rainfrog)" >&2; return 1; }
@@ -76,7 +62,6 @@ rfdb() {
       ;;
   esac
 
-  # Published port on the host; fall back to the container's own port.
   port=$(docker port "$name" "$internal_port/tcp" 2>/dev/null | head -1)
   port=${port##*:}
   port="${port:-$internal_port}"
@@ -89,9 +74,7 @@ rfdb() {
     --database "$db" --username "$user" "${extra[@]}"
 }
 
-# rfenv [file] — connect using the .env of the current repo (default ./.env).
-# Understands DATABASE_URL and the POSTGRES_*/DB_*/PG* spellings used across
-# the Go and Node services.
+# rfenv [file]: connect from a .env, reading DATABASE_URL or the POSTGRES_*, DB_* and PG* spellings.
 rfenv() {
   local file="${1:-.env}"
   [ -f "$file" ] || { echo "rfenv: $file not found" >&2; return 1; }
@@ -107,7 +90,7 @@ rfenv() {
   pass=$(_rf_env_get "$file" POSTGRES_PASSWORD DB_PASS DB_PASSWORD PGPASSWORD)
 
   if [ -z "$db" ] || [ -z "$user" ]; then
-    echo "rfenv: no database/user in $file (values may still be commented out) — try rfdb" >&2
+    echo "rfenv: no database/user in $file (values may still be commented out), try rfdb" >&2
     return 1
   fi
 
@@ -119,23 +102,12 @@ rfenv() {
     --database "$db" --username "$user" "${extra[@]}"
 }
 
-# rfurl <url> — connect from a full connection string.
 rfurl() {
   if [ -z "$1" ]; then echo "usage: rfurl postgres://user@host:5432/db" >&2; return 1; fi
   rainfrog --url "$1"
 }
 
-# ── Message queues ───────────────────────────────────────────────────────────
-# rmqtui — RabbitMQ admin TUI (queues/exchanges/bindings, peek, tail, publish).
-# `cargo install rmqtui`; no config file, flags/env only — same idea as rfdb:
-# credentials come from the running container, nothing hardcoded.
-# queuepeek — message-level TUI (pretty JSON, edit & re-publish, `L` DLQ
-# re-route). Profiles come from the private overlay.
-alias qp='queuepeek'
-
-# rmq [name-filter] — pick a running rabbitmq container and open rmqtui on it.
-# Reads RABBITMQ_DEFAULT_USER/PASS and the published 5672/15672 ports from the
-# container. Extra args go straight to rmqtui (e.g. `rmq -- --vhost /foo`).
+# rmq [filter] [-- rmqtui args]: open rmqtui on a running rabbitmq container with its own credentials.
 rmq() {
   command -v docker >/dev/null 2>&1 || { echo "rmq: docker not found" >&2; return 1; }
   command -v rmqtui >/dev/null 2>&1 || { echo "rmq: rmqtui not installed (cargo install rmqtui)" >&2; return 1; }
@@ -173,5 +145,4 @@ rmq() {
     rmqtui "$@"
 }
 
-# Work-specific database shortcuts (service names) live in the private repo.
 [ -f "$HOME/.db_aliases_work" ] && source "$HOME/.db_aliases_work"

@@ -32,7 +32,7 @@ zsh -i -c 'echo shell-ok'
 | Page | Covers |
 |---|---|
 | [architecture](docs/architecture.md) | repo to machine, install pipeline, stow map |
-| [shell](docs/shell.md) | `.zshrc` load order, alias files, ssh agent socket |
+| [shell](docs/shell.md) | `~/.config/zsh` layout and load order, ssh agent socket |
 | [secrets](docs/secrets.md) | `sandi`, sync, state, secret scanning, CI |
 | [git and ssh](docs/git-ssh.md) | config layering, multiple GitHub accounts, agent forwarding |
 | [desktop](docs/desktop.md) | AeroSpace, SketchyBar, borders, Karabiner, tmux and nvim |

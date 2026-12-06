@@ -2,7 +2,7 @@
 # https://github.com/achristmascarl/rainfrog
 #
 # Stowed to ~/.config/rainfrog; rainfrog finds it through RAINFROG_CONFIG
-# (exported in zsh/.zshrc), otherwise it would use
+# (exported in zsh/.config/zsh/env.zsh), otherwise it would use
 # ~/Library/Application Support/dev.rainfrog.rainfrog on macOS.
 #
 # Only overrides live here — every key left out keeps rainfrog's own default,
@@ -23,7 +23,7 @@ autopairs_enabled = true
 # Frequently used connections, reachable from the menu on startup.
 # NEVER put a password here: rainfrog asks once and stores it in the macOS
 # Keychain (keyring crate), so this file stays safe to commit.
-# Local containers are usually easier through `rfdb` (see zsh/.db_aliases),
+# Local containers are usually easier through `rfdb` (see zsh/.config/zsh/functions/db.zsh),
 # which reads host/port/user straight from the running container.
 #
 # <alias> = { driver = "postgres", host = "localhost", port = 5432, database = "<db>", username = "<user>" }

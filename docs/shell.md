@@ -1,42 +1,37 @@
 # Shell
 
-## .zshrc load order
+## Layout
+
+`~/.zshrc` is a loader. Everything else lives in `~/.config/zsh/`, one file per job, sourced in this order:
 
 ```mermaid
-flowchart TD
-  A["typeset -U path, OS flags, macOS Homebrew / CGO / sketchybar env"] --> B["brew shellenv (cached)"]
-  B --> C["git-prompt, autosuggestions, syntax-highlighting"]
-  C --> D["vi mode, history, history-substring-search, compinit (cached dump)"]
-  D --> F["ssh agent socket"]
-  F --> G["PATH: fvm, android, pub-cache, ~/.local/bin, ~/bin"]
-  G --> H["mise activate (cached): node, java, go"]
-  H --> I["alias files"]
-  I --> J["local modules: ~/.config/dotfiles/modules/*.zsh"]
-  J --> K["arduino completion, nix-daemon"]
-  K --> L["phpvm, wt (cached), drop missing PATH dirs"]
-  L --> M["macOS sleep helpers: lock / hard / normal"]
+flowchart TB
+  E["env.zsh: exports"] --> P["path.zsh: brew shellenv, nix, one PATH list"]
+  P --> T["tools.zsh: mise, wt"]
+  T --> O["options.zsh: history, vi mode"]
+  O --> C["completion.zsh: compinit, completions/"]
+  C --> G["plugins.zsh: prompt, autosuggestions, substring search, syntax highlighting last"]
+  G --> S["ssh-agent.zsh"]
+  S --> OS["os/darwin.zsh or os/linux.zsh"]
+  OS --> A["aliases/*.zsh, functions/*.zsh"]
+  A --> M["~/.config/dotfiles/modules/*.zsh"]
 ```
 
-Modules load after every alias file, so a module can override any alias or function from this repo.
+| Path | Holds |
+|---|---|
+| `aliases/<topic>.zsh` | aliases only: `git`, `fs`, `docker`, `config`, `runpod` |
+| `functions/<topic>.zsh` | shell functions: `db` (rainfrog, rabbitmq), `sandi` (see [secrets.md](secrets.md)), `images`, `misc` |
+| `os/<os>.zsh` | OS-only exports and functions, e.g. the macOS sleep helpers `lock`, `hard`, `normal` |
+| `completions/_<cmd>` | completion functions, autoloaded through `fpath` |
+| `vendor/` | third-party code kept as is |
+
+A new alias or function is a new file in the matching folder; `.zshrc` does not change. Modules load last, so a module can override anything from this repo. PATH directories that do not exist are dropped at the end.
 
 ## Startup cache
 
 `brew shellenv`, `mise activate` and `wt config shell init` are cached in `~/.cache/zsh/<name>.zsh` and regenerated when the binary is newer than the cache. The completion dump lives there too and is rebuilt at most every 20 hours. After changing tool config by hand, `rm -rf ~/.cache/zsh` forces a rebuild.
 
 There is no nvm or SDKMAN: mise owns node and java (`mise/config.toml`).
-
-## Alias files
-
-| File | Purpose |
-|---|---|
-| `.config_restart_aliases` | reload configs |
-| `.fs_aliases` | filesystem |
-| `.functions` | general helpers |
-| `.git_aliases` | git |
-| `.docker_aliases` | docker |
-| `.runpod_aliases` | runpod, uses `__scripts__/rpdash.py` |
-| `.db_aliases` | databases |
-| `.sandi_aliases` | `sandi`, see [secrets.md](secrets.md) |
 
 ## ssh agent socket
 
@@ -55,7 +50,7 @@ tmux panes keep the socket path they started with. The fixed symlink is re-point
 
 | File | Read by |
 |---|---|
-| `~/.config/dotfiles/modules/*.zsh` | `zsh/.zshrc` |
+| `~/.config/dotfiles/modules/*.zsh` | `zsh/.zshrc`, last |
 | `~/.config/tmux/local.conf` | `tmux/tmux.conf`, `source-file -q` |
 | `~/.config/nvim/lua/local/init.lua` | `nvim/init.lua`, `pcall(require, "local")` |
 

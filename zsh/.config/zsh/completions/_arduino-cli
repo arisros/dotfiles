@@ -1,6 +1,4 @@
-
 #compdef arduino-cli
-# compdef _arduino-cli arduino-cli
 
 # zsh completion for arduino-cli                          -*- shell-script -*-
 

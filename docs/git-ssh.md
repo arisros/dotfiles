@@ -58,7 +58,7 @@ sequenceDiagram
   participant G as GitHub
   K->>L: login: com.user.ssh-agent loads every key
   L->>V: ssh, ForwardAgent yes (this host only)
-  Note over V: .zshrc links ~/.ssh/agent.sock to the forwarded socket
+  Note over V: zsh links ~/.ssh/agent.sock to the forwarded socket
   V->>G: git push via ALIAS
   Note over V: only ALIAS key .pub exists, ssh asks the agent for that key
   G-->>V: authenticated as that account
