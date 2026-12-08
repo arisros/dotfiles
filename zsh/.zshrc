@@ -7,10 +7,11 @@ DOTFILES_MODULES="${DOTFILES_MODULES:-$HOME/.config/dotfiles/modules}"
 
 # Caches an init script until its binary changes, avoiding a subprocess per shell.
 _cached_eval() {
-  local cache="$ZSH_CACHE_DIR/$1.zsh" bin=$2
+  local cache="$ZSH_CACHE_DIR/$1.zsh" bin=$2 tmp
   shift 2
   if [[ ! -s $cache || $bin -nt $cache ]]; then
-    "$bin" "$@" >| "$cache" 2>/dev/null || { rm -f "$cache"; return 1; }
+    tmp="$cache.$$"
+    "$bin" "$@" >| "$tmp" 2>/dev/null && mv -f "$tmp" "$cache" || { rm -f "$tmp"; return 1; }
   fi
   source "$cache"
 }
