@@ -29,9 +29,11 @@ A new alias or function is a new file in the matching folder; `.zshrc` does not 
 
 ## Startup cache
 
-`brew shellenv`, `mise activate` and `wt config shell init` are cached in `~/.cache/zsh/<name>.zsh` and regenerated when the binary is newer than the cache. The completion dump lives there too and is rebuilt at most every 20 hours. After changing tool config by hand, `rm -rf ~/.cache/zsh` forces a rebuild.
+`brew shellenv` and `wt config shell init` are cached in `~/.cache/zsh/<name>.zsh` and regenerated when the binary is newer than the cache. The completion dump lives there too and is rebuilt at most every 20 hours. After changing tool config by hand, `rm -rf ~/.cache/zsh` forces a rebuild.
 
-There is no nvm or SDKMAN: mise owns node and java (`mise/config.toml`).
+`mise activate` is not cached: its output writes the PATH of the shell that ran it as a literal, so a cached copy would replace the PATH of every later shell, dropping entries inherited from the parent (tmux, an editor, `nix develop`).
+
+There is no nvm or SDKMAN: mise owns node and java (`mise/config.toml`). On Debian, `JAVA_HOME` now comes only from mise; the old `/usr/lib/jvm/default-java` fallback is gone.
 
 ## ssh agent socket
 
