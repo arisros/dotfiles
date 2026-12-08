@@ -346,6 +346,10 @@ render_launch_agents
 touch "$HOME/.claude/context.local.md"
 # settings.json is copied once, not linked: Claude Code and the tools that
 # register hooks rewrite it in place, which would land machine state in the repo.
+# A link left by an earlier stow into the repo is replaced by a copy.
+if [ -L "$HOME/.claude/settings.json" ] && [ "$HOME/.claude/settings.json" -ef "$SCRIPT_DIR/claude/settings.json" ]; then
+  rm "$HOME/.claude/settings.json"
+fi
 [ -e "$HOME/.claude/settings.json" ] || cp "$SCRIPT_DIR/claude/settings.json" "$HOME/.claude/settings.json"
 "$SCRIPT_DIR/__scripts__/claude_defaults.sh" || warn 'Could not seed Claude preferences.'
 

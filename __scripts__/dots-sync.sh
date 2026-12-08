@@ -44,6 +44,9 @@ for pair in "${stow_pairs[@]}"; do
   fi
 done
 
+if [ -L "$HOME/.claude/settings.json" ] && [ "$HOME/.claude/settings.json" -ef "$REPO_DIR/claude/settings.json" ]; then
+  rm "$HOME/.claude/settings.json"
+fi
 [ -e "$HOME/.claude/settings.json" ] || cp "$REPO_DIR/claude/settings.json" "$HOME/.claude/settings.json"
 "$REPO_DIR/__scripts__/claude_defaults.sh" || warn 'claude preferences'
 
