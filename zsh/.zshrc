@@ -13,10 +13,11 @@ ZSH_CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
 
 # Caches an init script until its binary changes, avoiding a subprocess per shell.
 _cached_eval() {
-  local name=$1 bin=$2 cache="$ZSH_CACHE_DIR/$1.zsh"
+  local cache="$ZSH_CACHE_DIR/$1.zsh" bin=$2 tmp
   shift 2
   if [[ ! -s $cache || $bin -nt $cache ]]; then
-    "$bin" "$@" >| "$cache" 2>/dev/null || { rm -f "$cache"; return 1; }
+    tmp="$cache.$$"
+    "$bin" "$@" >| "$tmp" 2>/dev/null && mv -f "$tmp" "$cache" || { rm -f "$tmp"; return 1; }
   fi
   source "$cache"
 }
@@ -163,7 +164,8 @@ export PATH="$HOME/.composer/vendor/bin:$PATH"
 export PATH="$HOME/bin:$PATH"
 
 # mise owns node and java, and goes last so its shims win over anything above.
-(( $+commands[mise] )) && _cached_eval mise "$commands[mise]" activate zsh
+# Not cached: its output embeds the current PATH literally, so a cache would freeze it.
+(( $+commands[mise] )) && eval "$(mise activate zsh)"
 ## [dart][Completion]
 ## Completion scripts setup. Remove the following line to uninstall
 [[ -f "$HOME/.dart-cli-completion/zsh-config.zsh" ]] && . "$HOME/.dart-cli-completion/zsh-config.zsh" || true
