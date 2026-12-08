@@ -68,6 +68,7 @@ zsh/.secrets
 *.local
 !*.local.example
 ssh/config.local
+nvim/lua/local/
 zsh/.zshrcbackup
 
 # Machine state dumps: never useful to anyone else, and they carry account,

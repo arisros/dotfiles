@@ -45,6 +45,7 @@ for pair in "${stow_pairs[@]}"; do
 done
 
 [ -e "$HOME/.claude/settings.json" ] || cp "$REPO_DIR/claude/settings.json" "$HOME/.claude/settings.json"
+"$REPO_DIR/__scripts__/claude_defaults.sh" || warn 'claude preferences'
 
 "$REPO_DIR/__scripts__/install_git_hooks.sh" >/dev/null || warn 'git hooks'
 
@@ -67,6 +68,7 @@ if command -v tmux >/dev/null 2>&1; then
   if tmux info >/dev/null 2>&1; then
     tmux source-file "$HOME/.config/tmux/tmux.conf" || warn 'tmux reload'
   fi
+  "$REPO_DIR/__scripts__/install_ytta_hooks.sh" || warn 'ytta hooks'
 fi
 
 for plugin in "$HOME"/.zsh-plugins/*/; do
