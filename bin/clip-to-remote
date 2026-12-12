@@ -1,0 +1,44 @@
+#!/bin/sh
+# Usage: clip-to-remote [host]: uploads the clipboard image to host and puts its remote path on the clipboard.
+# A CLI over SSH cannot read the Mac pasteboard, but Claude Code reads an image from a pasted file path.
+
+set -eu
+
+host="${1:-${CLIP_REMOTE_HOST:-}}"
+if [ -z "$host" ]; then
+  echo "usage: clip-to-remote <host> (or set CLIP_REMOTE_HOST)" >&2
+  exit 2
+fi
+
+if ! command -v osascript >/dev/null 2>&1; then
+  echo "clip-to-remote: needs macOS (osascript, pbcopy)" >&2
+  exit 1
+fi
+
+dir="${CLIP_REMOTE_DIR:-/tmp/clip-to-remote}"
+name="$(date +%Y%m%d-%H%M%S).png"
+tmp="$(mktemp "${TMPDIR:-/tmp}/clip-to-remote.XXXXXX")"
+trap 'rm -f "$tmp"' EXIT
+
+if ! osascript - "$tmp" >/dev/null 2>&1 <<'EOF'
+on run argv
+  set f to open for access (POSIX file (item 1 of argv)) with write permission
+  try
+    set eof f to 0
+    write (the clipboard as «class PNGf») to f
+  on error e
+    close access f
+    error e
+  end try
+  close access f
+end run
+EOF
+then
+  echo "clip-to-remote: no image in the clipboard" >&2
+  exit 1
+fi
+
+ssh "$host" "mkdir -p '$dir' && cat > '$dir/$name'" <"$tmp"
+
+printf '%s' "$dir/$name" | pbcopy
+echo "$host:$dir/$name (path copied)"
