@@ -44,6 +44,7 @@ silent when its file is absent.
 | `~/.config/nvim/lua/local/init.lua` | `nvim/init.lua` `pcall(require, "local")` |
 | `~/.claude/context.local.md` | `claude/CLAUDE.md` import |
 | `$DOTFILES_MODULES/forbidden-patterns.txt` | `__scripts__/scan_secrets.sh`, via the pre-commit hook |
+| `~/.config/dotfiles/drift-ignore` | `__scripts__/dots-drift.sh`, extra names to skip on top of `__scripts__/drift-ignore` |
 
 Git has no glob for `[include]`, so a plugin appends its own line to
 `~/.config/git/config.overlay` once, instead of owning the file:
