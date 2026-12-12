@@ -99,3 +99,5 @@ claude/history.jsonl
 claude/*.log
 claude/*.bak
 claude/.credentials.json
+claude/skills/*/.pid
+__pycache__/

@@ -14,6 +14,7 @@ config_dirs=(
   "$HOME/.config/yazi"
   "$HOME/.config/htop"
   "$HOME/.config/oxker"
+  "$HOME/.config/television"
   "$HOME/.config/zsh"
   "$HOME/.local/bin"
 )
@@ -30,6 +31,7 @@ stow_pairs=(
   "$HOME/.config/yazi:yazi"
   "$HOME/.config/htop:htop"
   "$HOME/.config/oxker:oxker"
+  "$HOME/.config/television:television"
   "$HOME:git"
   "$HOME:vim"
   "$HOME:zsh"
