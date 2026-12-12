@@ -109,6 +109,21 @@ return {
 			end
 		end
 
+		vim.api.nvim_create_autocmd("QuitPre", {
+			callback = function()
+				local pw = get_pad_win()
+				if not pw then
+					return
+				end
+				local real = vim.tbl_filter(function(w)
+					return w ~= pw and vim.api.nvim_win_get_config(w).relative == ""
+				end, vim.api.nvim_tabpage_list_wins(0))
+				if #real == 1 then
+					map.close()
+				end
+			end,
+		})
+
 		map.open()
 
 		vim.keymap.set("n", "<leader>mo", map.open, { desc = "Minimap open" })
