@@ -1,0 +1,45 @@
+#!/bin/sh
+# Usage: gpg-unstick [-a]: kills a hung pinentry; -a also restarts gpg-agent and scdaemon.
+# Signals only, no gpg or gpgconf: both talk to the wedged agent and block on it.
+
+set -u
+
+all=0
+case "${1:-}" in
+  -a | --all) all=1 ;;
+  "") ;;
+  *)
+    echo "usage: gpg-unstick [-a|--all]" >&2
+    exit 2
+    ;;
+esac
+
+show() {
+  ps -axo pid=,etime=,command= | grep -E "$1" | grep -v grep || echo "  (none)"
+}
+
+stop() {
+  pkill -x "$1" 2>/dev/null || pkill -f "/$1( |$)" 2>/dev/null || return 0
+  sleep 1
+  pkill -9 -x "$1" 2>/dev/null
+  pkill -9 -f "/$1( |$)" 2>/dev/null
+  return 0
+}
+
+pat='pinentry'
+[ "$all" -eq 1 ] && pat='pinentry|gpg-agent|scdaemon'
+
+echo "before:"
+show "$pat"
+
+for p in pinentry pinentry-mac pinentry-curses pinentry-tty; do
+  stop "$p"
+done
+
+if [ "$all" -eq 1 ]; then
+  stop scdaemon
+  stop gpg-agent
+fi
+
+echo "after:"
+show "$pat"

@@ -21,6 +21,7 @@ jobs:
           shellcheck --version
           shellcheck -x --severity=warning \
             install.sh \
+            bin/gpg-unstick \
             bin/memcap \
             claude/skills/disk-cleaner/scan.sh \
             claude/skills/keep-awake/keep-awake.sh \
