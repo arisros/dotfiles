@@ -28,6 +28,7 @@ jobs:
             .githooks/pre-push \
             __scripts__/builtin-keyboard.sh \
             __scripts__/claude_defaults.sh \
+            __scripts__/dots-drift.sh \
             __scripts__/export_brew_leaves.sh \
             __scripts__/install_debian_brew_equivalents.sh \
             __scripts__/install_git_hooks.sh \
@@ -111,3 +112,4 @@ jobs:
           git config --global --list >/dev/null
           test ! -e "$HOME/.ssh/com.user.ssh-agent.plist"
           zsh -i -c '[ -z "$JAVA_HOME" ] || [ -d "$JAVA_HOME" ]'
+          bash __scripts__/dots-drift.sh

@@ -67,6 +67,7 @@ flowchart LR
   E --> F["tmux source-file if running"]
   F --> G["pull ~/.zsh-plugins/*"]
   G --> H["pull + install.sh each local plugin"]
+  H --> I["drift summary (report only)"]
 ```
 
 TPM plugins track their default branch, so a push to `arisros/ytta` reaches a machine on its next sync. nvim is not touched: `lazy-lock.json` is machine-local.
