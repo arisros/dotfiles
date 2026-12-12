@@ -55,6 +55,18 @@ clang -Wall -Wextra -std=c17 /tmp/hello.c -o /tmp/hello && /tmp/hello
 cppcheck --enable=warning,style --std=c11 /tmp/hello.c
 ```
 
+## Drift check
+
+`__scripts__/dots-drift.sh` lists what a new machine would miss: top-level entries in `~/.config` and `~/.claude/skills` that are neither a link into the repo or a plugin checkout nor a directory holding one, plus `*.bak*`, `*.pre-dotfiles` and `*.pre-plugin` files left inside stowed directories. It only reads, always exits 0, and `dots-sync` prints a one-line summary when it finds something.
+
+```bash
+./__scripts__/dots-drift.sh            # report
+./__scripts__/dots-drift.sh --quiet    # silent when clean
+./__scripts__/dots-drift.sh --count    # number of items only
+```
+
+App state that never belongs in the repo is skipped through `__scripts__/drift-ignore` and the optional machine-local `~/.config/dotfiles/drift-ignore`: one name or glob per line, `#` comments.
+
 ## Mermaid rendering
 
 ```bash

@@ -1,0 +1,12 @@
+# Names under ~/.config and ~/.claude/skills that dots-drift.sh never reports.
+# One name or glob per line. Machine-local additions go in ~/.config/dotfiles/drift-ignore.
+.DS_Store
+*.backup*
+*.bak*
+composer
+configstore
+gcloud
+gh
+github-copilot
+wireshark
+yarn

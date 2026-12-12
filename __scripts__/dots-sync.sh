@@ -92,6 +92,12 @@ for plugin in "$plugin_dir"/*; do
   fi
 done
 
+drift="$("$REPO_DIR/__scripts__/dots-drift.sh" --count 2>/dev/null)"
+case "$drift" in ''|*[!0-9]*) drift=0 ;; esac
+if [ "$drift" -gt 0 ]; then
+  log "drift: $drift item(s) missing from the repo or a plugin, run $REPO_DIR/__scripts__/dots-drift.sh"
+fi
+
 if [ "${#failures[@]}" -gt 0 ]; then
   log "Done with ${#failures[@]} problem(s):"
   printf '  - %s\n' "${failures[@]}" >&2
