@@ -4,9 +4,13 @@
 
 set -eu
 
+host_file="${XDG_CONFIG_HOME:-$HOME/.config}/clip-to-remote/host"
 host="${1:-${CLIP_REMOTE_HOST:-}}"
+if [ -z "$host" ] && [ -r "$host_file" ]; then
+  host="$(head -n 1 "$host_file")"
+fi
 if [ -z "$host" ]; then
-  echo "usage: clip-to-remote <host> (or set CLIP_REMOTE_HOST)" >&2
+  echo "usage: clip-to-remote <host> (or set CLIP_REMOTE_HOST, or write it to $host_file)" >&2
   exit 2
 fi
 

@@ -28,6 +28,31 @@ hs.urlevent.bind("nvim", function(_, params)
     :start()
 end)
 
+-- Cmd+Ctrl+Shift+5: select an area, upload it to the host in
+-- ~/.config/clip-to-remote/host, and leave its remote path on the clipboard to
+-- paste into Claude Code running over SSH.
+local clipToRemote = os.getenv("HOME") .. "/dotfiles/bin/clip-to-remote"
+
+hs.hotkey.bind({ "cmd", "ctrl", "shift" }, "5", function()
+  local before = hs.pasteboard.changeCount()
+  hs.task
+    .new("/usr/sbin/screencapture", function(code)
+      if code ~= 0 or hs.pasteboard.changeCount() == before then
+        return
+      end
+      hs.task
+        .new("/usr/bin/env", function(c, out, err)
+          if c == 0 then
+            hs.alert.show("clip-to-remote: path copied")
+          else
+            hs.alert.show((((err ~= "" and err or out):gsub("%s+$", ""))))
+          end
+        end, { "PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin", "sh", clipToRemote })
+        :start()
+    end, { "-i", "-c" })
+    :start()
+end)
+
 -- kbd off lasts one sitting: waking the machine, or reopening the lid on an
 -- external display, hands the built-in keyboard back. Closing a laptop must
 -- never be a way to end up with a keyboard that does nothing.
