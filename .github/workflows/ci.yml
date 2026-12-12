@@ -22,6 +22,8 @@ jobs:
           shellcheck -x --severity=warning \
             install.sh \
             bin/memcap \
+            claude/skills/disk-cleaner/scan.sh \
+            claude/skills/keep-awake/keep-awake.sh \
             .githooks/pre-commit \
             .githooks/pre-push \
             __scripts__/builtin-keyboard.sh \
