@@ -95,14 +95,11 @@ return {
 
 		-- 🔹 Keybindings
 		vim.keymap.set("n", "<Leader>bb", dap.toggle_breakpoint, {})
-		-- add variable to watch
-
-		vim.keymap.set("n", "bc", dap.continue, {})
-		-- continue to next line
+		vim.keymap.set("n", "<Leader>bc", dap.continue, {})
 		vim.keymap.set("n", "<Leader>bn", dap.step_over, {})
 		vim.keymap.set("n", "<Leader>bs", dap.step_into, {})
 		vim.keymap.set("n", "<Leader>bo", dap.step_out, {})
-		vim.keymap.set("n", "gk", function()
+		vim.keymap.set("n", "<Leader>bk", function()
 			require("dap.ui.widgets").hover()
 		end)
 

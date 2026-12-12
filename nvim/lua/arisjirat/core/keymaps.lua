@@ -23,7 +23,7 @@ keymap.set("n", "<leader>tp", "<cmd>tabp<CR>", { desc = "Go to previous tab" }) 
 keymap.set("n", "<leader>tf", "<cmd>tabnew %<CR>", { desc = "Open current buffer in new tab" }) --  move current buffer to new tab
 
 keymap.set("n", "<leader>w", ":w<CR>", { noremap = true, silent = true, desc = "Save file" })
-keymap.set("n", "<leader>wa", ":wa<CR>", { noremap = true, silent = true, desc = "Save all buffers" })
+keymap.set("n", "<leader>W", ":wa<CR>", { noremap = true, silent = true, desc = "Save all buffers" })
 keymap.set("n", "<leader>e", ":Explore<CR>")
 keymap.set("n", "-", ":Explore<CR>", { noremap = true, silent = true, desc = "Open file explorer" })
 

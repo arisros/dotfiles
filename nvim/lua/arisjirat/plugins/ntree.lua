@@ -4,9 +4,6 @@ return {
 	-- 	"nvim-tree/nvim-web-devicons", -- icons (optional tapi sangat disarankan)
 	-- },
 	-- cmd = { "NvimTreeToggle", "NvimTreeFocus" }, -- lazy load via command
-	-- keys = {
-	-- 	{ "<leader>e", "<cmd>NvimTreeToggle<cr>", desc = "Toggle NvimTree" },
-	-- },
 	-- config = function()
 	-- 	require("nvim-tree").setup({
 	-- 		disable_netrw = true,
