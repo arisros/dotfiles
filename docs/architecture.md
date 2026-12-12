@@ -81,7 +81,7 @@ After the TPM step, `install_ytta_hooks.sh` runs `ytta install --claude --apply`
 | `ssh` | `~/.ssh` | all |
 | `claude` | `~/.claude` | all |
 | `bin` | `~/.local/bin` | all |
-| `nvim` `tmux` `alacritty` `ghostty` `mise` `yazi` `htop` `oxker` `nix` | `~/.config/<pkg>` | all |
+| `nvim` `tmux` `alacritty` `ghostty` `mise` `yazi` `htop` `oxker` `television` `nix` | `~/.config/<pkg>` | all |
 | `aerospace` `borders` `sketchybar` | `~/.config/<pkg>` | darwin |
 | `hammerspoon` | `~/.hammerspoon` | darwin |
 
