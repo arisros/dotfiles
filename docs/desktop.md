@@ -70,7 +70,7 @@ in keep working.
 
 `builtin-keyboard.json` swallows the built-in keyboard while the Karabiner
 variable `builtin_keyboard_disabled` is `1`; `__scripts__/builtin-keyboard.sh` is
-the only thing that sets it, and `zsh/.functions` wraps it as `kbd`. The variable
+the only thing that sets it, and `zsh/.config/zsh/functions/misc.zsh` wraps it as `kbd`. The variable
 is never written to disk, so quitting Karabiner, logging out or rebooting gives
 the keyboard back.
 

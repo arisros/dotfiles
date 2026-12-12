@@ -1,5 +1,3 @@
-# Hand a URL or file to the desktop: `open` is macOS, `xdg-open` is the
-# freedesktop equivalent. Used by imgopen and anything else that needs it.
 _open_url() {
   if command -v open >/dev/null 2>&1; then
     open "$1"
@@ -9,23 +7,6 @@ _open_url() {
     printf 'No opener found (open/xdg-open). URL: %s\n' "$1" >&2
     return 1
   fi
-}
-
-# Function to remove duplicate entries from PATH
-dedupe_path() {
-  export PATH=$(echo "$PATH" | awk -v RS=':' '!seen[$0]++' | paste -sd ':')
-}
-
-# Function to add a path only if it's not already in PATH
-add_to_path() {
-  case ":$PATH:" in
-    *":$1:"*) ;;  # If already in PATH, do nothing
-    *) export PATH="$PATH:$1" ;;  # Otherwise, add it
-  esac
-}
-
-g() {
-  lynx "https://www.google.com/search?q=$(printf '%s' "$*" | sed 's/ /+/g')"
 }
 
 _imgsearch_auto_install_enabled() {
@@ -189,47 +170,42 @@ PY
   printf 'Use: imgpreview <number> to preview in terminal\n'
 }
 
+# _imgsearch_url <caller> <number>: the image URL of one cached imgsearch result.
+_imgsearch_url() {
+  local caller=$1 n=$2 cache_file="${TMPDIR:-/tmp}/imgsearch_last_results.txt" url
+  case "$n" in
+    ''|*[!0-9]*) printf '%s: number must be an integer\n' "$caller" >&2; return 1 ;;
+  esac
+  if [ ! -f "$cache_file" ]; then
+    printf '%s: no cached results. Run imgsearch first.\n' "$caller" >&2
+    return 1
+  fi
+  url=$(python3 - "$cache_file" "$n" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as f:
+    for line in f:
+        row = json.loads(line)
+        if row.get("idx") == int(sys.argv[2]):
+            print(row.get("image", ""))
+            break
+PY
+)
+  if [ -z "$url" ]; then
+    printf '%s: result %s not found\n' "$caller" "$n" >&2
+    return 1
+  fi
+  printf '%s\n' "$url"
+}
+
 imgopen() {
   if [ "$#" -ne 1 ]; then
     printf 'Usage: imgopen <number>\n'
     return 1
   fi
-
-  case "$1" in
-    ''|*[!0-9]*)
-      printf 'imgopen: number must be an integer\n' >&2
-      return 1
-      ;;
-  esac
-
-  local cache_file="${TMPDIR:-/tmp}/imgsearch_last_results.txt"
-  if [ ! -f "$cache_file" ]; then
-    printf 'imgopen: no cached results. Run imgsearch first.\n' >&2
-    return 1
-  fi
-
   local url
-  url=$(python3 - "$cache_file" "$1" <<'PY'
-import json
-import sys
-
-cache_file = sys.argv[1]
-target = int(sys.argv[2])
-
-with open(cache_file, encoding="utf-8") as f:
-    for line in f:
-        row = json.loads(line)
-        if row.get("idx") == target:
-            print(row.get("image", ""))
-            break
-PY
-)
-
-  if [ -z "$url" ]; then
-    printf 'imgopen: result %s not found\n' "$1" >&2
-    return 1
-  fi
-
+  url=$(_imgsearch_url imgopen "$1") || return 1
   _open_url "$url"
 }
 
@@ -238,43 +214,9 @@ imgpreview() {
     printf 'Usage: imgpreview <number>\n'
     return 1
   fi
-
-  case "$1" in
-    ''|*[!0-9]*)
-      printf 'imgpreview: number must be an integer\n' >&2
-      return 1
-      ;;
-  esac
-
   _imgsearch_ensure_chafa || return 1
-
-  local cache_file="${TMPDIR:-/tmp}/imgsearch_last_results.txt"
-  if [ ! -f "$cache_file" ]; then
-    printf 'imgpreview: no cached results. Run imgsearch first.\n' >&2
-    return 1
-  fi
-
   local url
-  url=$(python3 - "$cache_file" "$1" <<'PY'
-import json
-import sys
-
-cache_file = sys.argv[1]
-target = int(sys.argv[2])
-
-with open(cache_file, encoding="utf-8") as f:
-    for line in f:
-        row = json.loads(line)
-        if row.get("idx") == target:
-            print(row.get("image", ""))
-            break
-PY
-)
-
-  if [ -z "$url" ]; then
-    printf 'imgpreview: result %s not found\n' "$1" >&2
-    return 1
-  fi
+  url=$(_imgsearch_url imgpreview "$1") || return 1
 
   local tmp_img
   tmp_img=$(mktemp "${TMPDIR:-/tmp}/imgpreview.XXXXXX")
@@ -297,12 +239,4 @@ PY
   fi
 
   rm -f "$tmp_img"
-}
-
-# kbd off|on|toggle|status: the MacBook's own keyboard, for when an external
-# board is in front of it. Karabiner holds the switch, see the script.
-: "${KBD_SCRIPT:=$HOME/dotfiles/__scripts__/builtin-keyboard.sh}"
-kbd() {
-  [ -x "$KBD_SCRIPT" ] || { printf 'kbd: not found: %s\n' "$KBD_SCRIPT" >&2; return 1; }
-  "$KBD_SCRIPT" "$@"
 }

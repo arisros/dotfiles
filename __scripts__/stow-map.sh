@@ -14,6 +14,7 @@ config_dirs=(
   "$HOME/.config/yazi"
   "$HOME/.config/htop"
   "$HOME/.config/oxker"
+  "$HOME/.config/zsh"
   "$HOME/.local/bin"
 )
 
