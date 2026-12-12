@@ -43,6 +43,7 @@ silent when its file is absent.
 | `~/.config/tmux/local.conf` | `tmux/tmux.conf` `source-file -q` |
 | `~/.config/nvim/lua/local/init.lua` | `nvim/init.lua` `pcall(require, "local")` |
 | `~/.claude/context.local.md` | `claude/CLAUDE.md` import |
+| `~/.config/clip-to-remote/host` | `bin/clip-to-remote` and its Hammerspoon hotkey, the default ssh host |
 | `$DOTFILES_MODULES/forbidden-patterns.txt` | `__scripts__/scan_secrets.sh`, via the pre-commit hook |
 | `~/.config/dotfiles/drift-ignore` | `__scripts__/dots-drift.sh`, extra names to skip on top of `__scripts__/drift-ignore` |
 
