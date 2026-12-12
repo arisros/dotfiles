@@ -1,4 +1,5 @@
-# --- OS detection ---
+typeset -U path PATH
+
 _IS_MACOS=false
 _IS_LINUX=false
 if [[ "$OSTYPE" == darwin* ]]; then
@@ -7,7 +8,20 @@ elif [[ "$OSTYPE" == linux* ]]; then
   _IS_LINUX=true
 fi
 
-# --- macOS-only: sketchybar, CGO/Homebrew flags ---
+ZSH_CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
+[[ -d $ZSH_CACHE_DIR ]] || mkdir -p "$ZSH_CACHE_DIR"
+
+# Caches an init script until its binary changes, avoiding a subprocess per shell.
+_cached_eval() {
+  local cache="$ZSH_CACHE_DIR/$1.zsh" bin=$2 tmp
+  shift 2
+  if [[ ! -s $cache || $bin -nt $cache ]]; then
+    tmp="$cache.$$"
+    "$bin" "$@" >| "$tmp" 2>/dev/null && mv -f "$tmp" "$cache" || { rm -f "$tmp"; return 1; }
+  fi
+  source "$cache"
+}
+
 if $_IS_MACOS; then
   export CONFIG_DIR="$HOME/.config/sketchybar"
   export ITEM_DIR="$CONFIG_DIR/items"
@@ -20,32 +34,17 @@ if $_IS_MACOS; then
   export PATH="/opt/homebrew/bin:$PATH"
   export PKG_CONFIG_PATH="/opt/homebrew/lib/pkgconfig"
 fi
-if command -v pkg-config >/dev/null 2>&1; then
-  cgo_cppflags="$(pkg-config --cflags lept tesseract 2>/dev/null || true)"
-  cgo_ldflags="$(pkg-config --libs lept tesseract 2>/dev/null || true)"
-  [ -n "$cgo_cppflags" ] && export CGO_CPPFLAGS="$cgo_cppflags"
-  [ -n "$cgo_ldflags" ] && export CGO_LDFLAGS="$cgo_ldflags"
-fi
 export GOTOOLCHAIN=local
-# .NET tools
 export PATH="$HOME/.dotnet/tools:$PATH"
 
-export QMK_HOME="$HOME/qmk_firmware" # Optional, set the location for `qmk_firmware`
+export QMK_HOME="$HOME/qmk_firmware"
 
-# source ~/.zshrc
+for _brew in /opt/homebrew/bin/brew /home/linuxbrew/.linuxbrew/bin/brew; do
+  [[ -x $_brew ]] && { _cached_eval brew "$_brew" shellenv; break; }
+done
+unset _brew
 
-if command -v brew >/dev/null 2>&1; then
-  eval "$(brew shellenv)"
-fi
-if command -v mise >/dev/null 2>&1; then
-  eval "$(mise activate zsh)"
-fi
-# eval "$(mise activate zsh)"
-# Guard on go being present: without it `go env` prints "command not found"
-# on every shell start and the result is an empty, meaningless PATH entry.
-if command -v go >/dev/null 2>&1; then
-  export PATH="$(go env GOPATH)/bin:$PATH"
-fi
+export PATH="${GOPATH:-$HOME/go}/bin:$PATH"
 export NODE_OPTIONS="--max-old-space-size=8096"
 
 # git-prompt
@@ -110,18 +109,16 @@ elif [ -f /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]; then
   source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 fi
 
-autoload -Uz compinit && compinit
+autoload -Uz compinit
+_zcompdump=($ZSH_CACHE_DIR/zcompdump(N.mh-20))
+if (( $#_zcompdump )); then
+  compinit -C -d "$ZSH_CACHE_DIR/zcompdump"
+else
+  compinit -d "$ZSH_CACHE_DIR/zcompdump" && touch "$ZSH_CACHE_DIR/zcompdump"
+fi
+unset _zcompdump
 
 export PATH="$HOME/.bun/bin:$PATH"
-# Add phpenv to PATH for PHP version management
-# export PATH="$HOME/.phpenv/bin:$PATH"
-
-# export PHPVM_DIR="$HOME/.phpvm"
- 
-# [nvm] will replace with mise
-export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
-[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
 
 # Over SSH, use the forwarded agent through a fixed symlink: tmux panes keep the
 # socket path they started with, and the raw one dies with that connection.
@@ -145,9 +142,7 @@ export CGO_CFLAGS_ALLOW="-I"
 
 export FVM_HOME="$HOME/fvm"
 export PATH="$FVM_HOME/default/bin:$PATH"
- 
-# [flutter]
-export PATH="$HOME/fvm/default/bin:$PATH"
+
 if [ -d "$HOME/Library/Android/sdk" ]; then
   export ANDROID_HOME="$HOME/Library/Android/sdk"
 elif [ -d "$HOME/Android/Sdk" ]; then
@@ -164,54 +159,13 @@ if $_IS_MACOS; then
   export PATH="/opt/homebrew/sbin:$PATH"
 fi
 export PATH="$HOME/.pub-cache/bin:$PATH"
-
-# [java]
-if [ -x /usr/libexec/java_home ]; then
-  # macOS java_home utility
-  java_home_21="$(/usr/libexec/java_home -v 21 2>/dev/null || true)"
-  if [ -n "$java_home_21" ]; then
-    export JAVA_HOME="$java_home_21"
-    export PATH="$JAVA_HOME/bin:$PATH"
-  fi
-elif [ -d /usr/lib/jvm/java-21-openjdk-amd64 ]; then
-  export JAVA_HOME="/usr/lib/jvm/java-21-openjdk-amd64"
-  export PATH="$JAVA_HOME/bin:$PATH"
-elif [ -d /usr/lib/jvm/java-21-openjdk ]; then
-  export JAVA_HOME="/usr/lib/jvm/java-21-openjdk"
-  export PATH="$JAVA_HOME/bin:$PATH"
-elif [ -d /usr/lib/jvm/default-java ]; then
-  # Debian keeps a distro-managed symlink to the default JDK. Preferred over
-  # pinning a version that a given release may not ship (bookworm has 17).
-  export JAVA_HOME="/usr/lib/jvm/default-java"
-  export PATH="$JAVA_HOME/bin:$PATH"
-fi
-
-# [mise]
 export PATH="$HOME/.local/bin:$PATH"
-
-# [composer]
 export PATH="$HOME/.composer/vendor/bin:$PATH"
-
-# Locally installed helper scripts (osc52-copy.sh and friends).
 export PATH="$HOME/bin:$PATH"
-#
 
-# sdkman-init.sh exports JAVA_HOME and prepends every candidate to PATH, so it
-# has to run before mise, which is the authority for the JVM.
-export SDKMAN_DIR="$HOME/.sdkman"
-[[ -s "$HOME/.sdkman/bin/sdkman-init.sh" ]] && source "$HOME/.sdkman/bin/sdkman-init.sh"
-
-# Only let SDKMAN own JAVA_HOME when it actually has a current candidate.
-# Unconditionally, this pointed at a non-existent path on any machine without
-# SDKMAN and overrode the working JVM detected above.
-if [ -d "$SDKMAN_DIR/candidates/java/current" ]; then
-  export JAVA_HOME="$SDKMAN_DIR/candidates/java/current"
-  export PATH="$JAVA_HOME/bin:$PATH"
-fi
-
-if command -v mise >/dev/null 2>&1; then
-  eval "$(mise activate zsh)"
-fi
+# mise owns node and java, and goes last so its shims win over anything above.
+# Not cached: its output embeds the current PATH literally, so a cache would freeze it.
+(( $+commands[mise] )) && eval "$(mise activate zsh)"
 ## [dart][Completion]
 ## Completion scripts setup. Remove the following line to uninstall
 [[ -f "$HOME/.dart-cli-completion/zsh-config.zsh" ]] && . "$HOME/.dart-cli-completion/zsh-config.zsh" || true
@@ -289,7 +243,9 @@ export PATH="$PHPVM_DIR/bin:$PATH"
 # Added by Antigravity
 export PATH="$HOME/.antigravity/antigravity/bin:$PATH"
 
-if command -v wt >/dev/null 2>&1; then eval "$(command wt config shell init zsh)"; fi
+(( $+commands[wt] )) && _cached_eval wt "$commands[wt]" config shell init zsh
+
+path=(${^path}(N-/))
 
 # ArkButton flasher
 flash() { ~/keyboard-project/firmware/flash "$@"; }

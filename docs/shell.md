@@ -4,21 +4,28 @@
 
 ```mermaid
 flowchart TD
-  A["OS flags, macOS Homebrew / CGO / sketchybar env"] --> B["brew shellenv, mise activate"]
+  A["typeset -U path, OS flags, macOS Homebrew / CGO / sketchybar env"] --> B["brew shellenv (cached)"]
   B --> C["git-prompt, autosuggestions, syntax-highlighting"]
-  C --> D["vi mode, history, history-substring-search, compinit"]
-  D --> E["nvm"]
-  E --> F["ssh agent socket"]
-  F --> G["PATH: fvm, flutter, android, java, ~/.local/bin"]
-  G --> H["mise activate (again)"]
+  C --> D["vi mode, history, history-substring-search, compinit (cached dump)"]
+  D --> F["ssh agent socket"]
+  F --> G["PATH: fvm, android, pub-cache, ~/.local/bin, ~/bin"]
+  G --> H["mise activate (cached): node, java, go"]
   H --> I["alias files"]
   I --> J["local modules: ~/.config/dotfiles/modules/*.zsh"]
   J --> K["arduino completion, nix-daemon"]
-  K --> L["SDKMAN, phpvm, wt"]
+  K --> L["phpvm, wt (cached), drop missing PATH dirs"]
   L --> M["macOS sleep helpers: lock / hard / normal"]
 ```
 
 Modules load after every alias file, so a module can override any alias or function from this repo.
+
+## Startup cache
+
+`brew shellenv` and `wt config shell init` are cached in `~/.cache/zsh/<name>.zsh` and regenerated when the binary is newer than the cache. The completion dump lives there too and is rebuilt at most every 20 hours. After changing tool config by hand, `rm -rf ~/.cache/zsh` forces a rebuild.
+
+`mise activate` is not cached: its output writes the PATH of the shell that ran it as a literal, so a cached copy would replace the PATH of every later shell, dropping entries inherited from the parent (tmux, an editor, `nix develop`).
+
+There is no nvm or SDKMAN: mise owns node and java (`mise/config.toml`). On Debian, `JAVA_HOME` now comes only from mise; the old `/usr/lib/jvm/default-java` fallback is gone.
 
 ## Alias files
 
