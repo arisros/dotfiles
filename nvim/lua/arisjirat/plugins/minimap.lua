@@ -124,7 +124,31 @@ return {
 			end,
 		})
 
-		map.open()
+		local function is_blank(buf)
+			return vim.api.nvim_buf_get_name(buf) == ""
+				and vim.api.nvim_buf_line_count(buf) == 1
+				and vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] == ""
+		end
+
+		-- Any split hides the Nvim intro screen, so wait for a real file
+		if is_blank(0) then
+			local group = vim.api.nvim_create_augroup("MinimapFirstFile", { clear = true })
+			local opened = false
+			vim.api.nvim_create_autocmd({ "BufReadPost", "BufNewFile" }, {
+				group = group,
+				callback = vim.schedule_wrap(function()
+					local in_float = vim.api.nvim_win_get_config(0).relative ~= ""
+					if opened or in_float or vim.bo.buftype ~= "" or is_blank(0) then
+						return
+					end
+					opened = true
+					vim.api.nvim_clear_autocmds({ group = group })
+					map.open()
+				end),
+			})
+		else
+			map.open()
+		end
 
 		vim.keymap.set("n", "<leader>mo", map.open, { desc = "Minimap open" })
 		vim.keymap.set("n", "<leader>mc", map.close, { desc = "Minimap close" })
