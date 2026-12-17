@@ -88,6 +88,8 @@ return {
 
 		-- Server-specific overrides
 
+		require("arisjirat.thymeleaf").setup()
+
 		-- rust-analyzer comes from rustup, not mason, so mason-lspconfig's
 		-- automatic_enable never picks it up.
 		if vim.fn.executable("rust-analyzer") == 1 then
