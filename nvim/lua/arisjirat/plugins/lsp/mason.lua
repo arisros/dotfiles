@@ -29,6 +29,7 @@ return {
 				"bashls",
 				"clangd",
 				"gopls",
+				"html",
 				"templ",
 				"jdtls",
 				"lemminx",
