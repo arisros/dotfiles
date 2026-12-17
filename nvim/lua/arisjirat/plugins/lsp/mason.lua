@@ -57,6 +57,7 @@ return {
 				"jdtls",
 				"java-debug-adapter",
 				"java-test",
+				"palantir-java-format",
 				"clangd",
 				"clang-format",
 				"codelldb",
