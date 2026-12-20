@@ -167,21 +167,22 @@ automatically-unhide-macos-hidden-apps = false
     alt-shift-semicolon = 'mode service'
 
 [workspace-to-monitor-force-assignment]
-    1 = ['Mi 27 NFGL', 'main']
-    2 = ['Mi 27 NFGL', 'main']
-    3 = ['Mi 27 NFGL', 'main']
-    4 = ['Mi 27 NFGL', 'main']
-    5 = ['Mi 27 NFGL', 'main']
+    1 = ['Mi 27 NFGL', 'built-in', 'main']
+    2 = ['Mi 27 NFGL', 'built-in', 'main']
+    3 = ['Mi 27 NFGL', 'built-in', 'main']
+    4 = ['Mi 27 NFGL', 'built-in', 'main']
+    5 = ['Mi 27 NFGL', 'built-in', 'main']
     q = ['built-in', 'main']
     w = ['built-in', 'main']
     e = ['built-in', 'main']
     r = ['built-in', 'main']
     t = ['built-in', 'main']
-    a = ['DELL 1908WFP', 'built-in']
-    s = ['DELL 1908WFP', 'built-in']
-    d = ['DELL 1908WFP', 'built-in']
-    f = ['DELL 1908WFP', 'built-in']
-    g = ['DELL 1908WFP', 'built-in']
+    # The regex is any unknown display, such as a projector
+    a = ['DELL 1908WFP', '^(?!built-in|Mi 27 NFGL)', 'built-in', 'main']
+    s = ['DELL 1908WFP', '^(?!built-in|Mi 27 NFGL)', 'built-in', 'main']
+    d = ['DELL 1908WFP', '^(?!built-in|Mi 27 NFGL)', 'built-in', 'main']
+    f = ['DELL 1908WFP', '^(?!built-in|Mi 27 NFGL)', 'built-in', 'main']
+    g = ['DELL 1908WFP', '^(?!built-in|Mi 27 NFGL)', 'built-in', 'main']
 
 # 'service' binding mode declaration.
 # See: https://nikitabobko.github.io/AeroSpace/guide#binding-modes
