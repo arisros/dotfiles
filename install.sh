@@ -233,6 +233,7 @@ else
   ensure_optional_command lazygit lazygit lazygit || true
   ensure_optional_command rg ripgrep ripgrep || true
   ensure_optional_command jq jq jq || true
+  ensure_optional_command thefuck thefuck thefuck || true
   ensure_optional_command gpg gnupg gnupg || true
   ensure_optional_command pass pass pass || true
   ensure_optional_command clang clang clang || true
