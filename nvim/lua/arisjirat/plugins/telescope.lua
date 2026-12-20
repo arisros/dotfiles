@@ -37,11 +37,6 @@ return {
 				file_ignore_patterns = { "graphify/", "graphify%-out/" },
 				theme = "dropdown",
 				previewer = true,
-				find_files = {
-					-- hidden = true,
-					theme = "ivy",
-					previewer = true,
-				},
 				mappings = {
 					i = {
 						["<C-k>"] = actions.move_selection_previous, -- move to prev result
@@ -61,12 +56,13 @@ return {
 				find_files = {
 					theme = "ivy",
 					previewer = true,
-					find_command = { "rg", "--ignore", "--hidden", "--files" },
+					find_command = { "rg", "--files", "--hidden", "--glob", "!.git" },
 					prompt_prefix = "🔍",
 				},
 				live_grep = {
 					theme = "ivy",
 					previewer = true,
+					additional_args = { "--hidden", "--glob", "!.git" },
 				},
 				buffers = {
 					theme = "ivy",
