@@ -72,6 +72,8 @@ brew "slumber"
 brew "ripgrep"
 # Organize software neatly under a single directory tree (e.g. /usr/local)
 brew "stow"
+# Programmatically correct mistyped console commands
+brew "thefuck"
 # Terminal multiplexer
 brew "tmux"
 # Implementation of Java Servlet and JavaServer Pages

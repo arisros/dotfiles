@@ -13,6 +13,7 @@ pkg-config
 
 # --- general CLI (parity with __brew__/Brewfile) ---
 htop
+thefuck
 urlview              # tmux-urlview plugin: open URLs from the current pane
 # NOTE: lazygit (used by lazygit.nvim) is NOT in Debian stable apt — install
 # from GitHub releases if you want it on Linux.
