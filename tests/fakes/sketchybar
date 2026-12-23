@@ -23,6 +23,7 @@ while [ $# -gt 0 ]; do
       shift 2
       ;;
     --reload) echo reload >>"$FAKE/bar.log" && shift ;;
+    --trigger) echo "trigger $2" >>"$FAKE/bar.log" && shift 2 ;;
     --add)
       grep -qx "$3" "$FAKE/items" || echo "$3" >>"$FAKE/items"
       shift 4

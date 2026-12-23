@@ -16,7 +16,7 @@ after-startup-command = ['exec-and-forget $HOME/dotfiles/bin/desk apply']
 exec-on-workspace-change = [
   '/bin/bash',
   '-c',
-  '/opt/homebrew/bin/sketchybar --trigger aerospace_workspace_change FOCUSED_WORKSPACE=$AEROSPACE_FOCUSED_WORKSPACE PREV_WORKSPACE=$AEROSPACE_PREV_WORKSPACE',
+  'exec $HOME/dotfiles/sketchybar/focus_workspace.sh $AEROSPACE_FOCUSED_WORKSPACE',
 ]
 
 # Start AeroSpace at login
