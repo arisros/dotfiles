@@ -2,7 +2,7 @@
 # Stateful stand-in for the aerospace CLI. State lives in $FAKE:
 #   monitors    <id>|<name>|<nsscreen id>
 #   workspaces  <name> <monitor id> <visible> <root layout>
-#   windows     <workspace>|<window id>|<app>
+#   windows     <workspace>|<window id>|<app>|<bundle id>|<bundle path>, the last two optional
 #   focused     <workspace>
 set -u
 
@@ -56,7 +56,16 @@ case "$cmd" in
       echo "${line//'%{workspace-root-container-layout}'/$root}"
     done <"$FAKE/workspaces"
     ;;
-  list-windows) tr '|' '\t' <"$FAKE/windows" ;;
+  list-windows)
+    while IFS='|' read -r ws id app bundle path; do
+      [ -n "$ws" ] || continue
+      line=${3//'%{workspace}'/$ws}
+      line=${line//'%{window-id}'/$id}
+      line=${line//'%{app-bundle-id}'/$bundle}
+      line=${line//'%{app-bundle-path}'/$path}
+      echo "${line//'%{app-name}'/$app}"
+    done <"$FAKE/windows"
+    ;;
   move-workspace-to-monitor)
     log "$cmd $*"
     awk -v w="$2" -v m="$3" '{ if ($1 == w) $2 = m; print }' "$FAKE/workspaces" >"$FAKE/tmp" &&

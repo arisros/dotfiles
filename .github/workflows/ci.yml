@@ -47,6 +47,7 @@ jobs:
             __scripts__/sandi-state.sh \
             __scripts__/scan_secrets.sh \
             sketchybar/aerospaces.sh \
+            sketchybar/focus_workspace.sh \
             sketchybar/helper_sketchybar.sh \
             sketchybar/sketch_aero.sh \
             tests/desk_test.sh \

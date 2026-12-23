@@ -321,6 +321,60 @@ test_sync_with_aerospace_down_keeps_the_icons() {
   eq icons "$(bar_items)" "q w e r t a s d f g 1 app.10 2 3 4 5"
 }
 
+test_switching_moves_the_highlight_without_asking_aerospace() {
+  connect "$laptop" "$wide"
+  "$desk" apply
+  load_bar
+  aerospace workspace q
+  aerospace workspace 1
+  sync
+  : >"$FAKE/aerospace.calls"
+  "$repo/sketchybar/focus_workspace.sh" 3
+  eq target "$(prop space.3 background.color)" 0xFFCC6766
+  eq "previous on that display" "$(prop space.1 background.color)" 0xFF000000
+  eq "other display untouched" "$(prop space.q background.color)" 0xFFCC6766
+  eq "aerospace calls" "$(cat "$FAKE/aerospace.calls")" ""
+  eq "sync follows" "$(grep -c trigger "$FAKE/bar.log")" 1
+}
+
+test_switching_before_the_first_sync_still_triggers_one() {
+  connect "$laptop"
+  "$repo/sketchybar/focus_workspace.sh" 3
+  eq triggers "$(grep -c trigger "$FAKE/bar.log")" 1
+}
+
+test_sync_overtaken_by_a_switch_draws_nothing() {
+  connect "$laptop" "$wide"
+  "$desk" apply
+  load_bar
+  sync
+  : >"$FAKE/props"
+  # shellcheck source=sketchybar/helper_sketchybar.sh
+  source "$CONFIG_DIR/helper_sketchybar.sh"
+  jq() {
+    echo "3 newer" >"$bar_state/bar-focus"
+    command jq "$@"
+  }
+  sync_bar
+  unset -f jq
+  eq drawn "$(cat "$FAKE/props")" ""
+}
+
+test_windows_show_the_real_app_icon_or_initials() {
+  connect "$laptop" "$wide"
+  windows "1|1|Kok Bref|kok_bref|/Applications/Kok Bref.app" "1|2|kok bref||" "q|3|ghostty||/usr/local/bin/ghostty" "a|4|X||"
+  "$desk" apply
+  load_bar
+  sync
+  eq "real icon" "$(prop app.1 background.image)" app.kok_bref
+  eq "no text over the icon" "$(prop app.1 label)" ""
+  eq "two words" "$(prop app.2 label)" KB
+  eq "one word" "$(prop app.3 label)" GH
+  eq "one letter" "$(prop app.4 label)" X
+  eq "no image without a bundle" "$(prop app.2 background.image)" ""
+  eq "display of an initials item" "$(prop app.2 display)" "$(prop space.1 display)"
+}
+
 test_window_icons_follow_their_workspace_to_another_display() {
   connect "$laptop" "$portrait" "$wide"
   windows "1|10|Google Chrome"
