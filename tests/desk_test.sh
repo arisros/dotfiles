@@ -386,7 +386,7 @@ run() {
   bad=0
   setup
   "$1"
-  if [ "$bad" = 0 ]; then echo "ok   ${1#test_}"; else echo "FAIL ${1#test_}"; fi
+  if [ "$bad" = 0 ]; then echo "ok   ${1#test_}" && touch "$root_tmp/$1.ok"; else echo "FAIL ${1#test_}"; fi
 }
 
 tests=$(declare -F | awk -v f="${1:-}" '$3 ~ /^test_/ && index($3, f) { print $3 }')
@@ -402,6 +402,6 @@ wait
 
 for t in $tests; do
   cat "$root_tmp/$t.out"
-  tail -1 "$root_tmp/$t.out" | grep -q '^ok ' || failures=$((failures + 1))
+  [ -e "$root_tmp/$t.ok" ] || failures=$((failures + 1))
 done
 [ "$failures" = 0 ] || { echo "$failures failed" && exit 1; }
