@@ -19,6 +19,8 @@ show() {
 
 cmd=$1
 shift
+echo "$cmd" >>"$FAKE/aerospace.calls"
+[ ! -e "$FAKE/down" ] || exit 1
 case "$cmd" in
   list-monitors)
     jq -Rn '[inputs | split("|") | {"monitor-id": (.[0] | tonumber), "monitor-name": .[1],

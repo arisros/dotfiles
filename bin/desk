@@ -70,56 +70,70 @@ roles() {
 
 # "<aerospace id> <sketchybar display> <split>" per line.
 bar_map() {
-  local bar id did split
-  bar=$(sketchybar --query displays) || return 1
-  while IFS=$'\t' read -r id did _ split _; do
-    echo "$id $(jq -r --argjson d "$did" '.[] | select(.DirectDisplayID == $d) | ."arrangement-id"' <<<"$bar") $split"
-  done <<<"$mons"
+  sketchybar --query displays | jq -r --arg mons "$mons" '
+    . as $bar | $mons | split("\n")[] | split("\t") as $m
+    | (first($bar[] | select(.DirectDisplayID == ($m[1] | tonumber)) | ."arrangement-id") // 1) as $display
+    | "\($m[0]) \($display) \($m[3])"'
+}
+
+# "<workspace> <aerospace id>" per line. Groups beyond the last monitor share it.
+plan() {
+  local order i ws
+  read -r -d '' -a order < <(roles)
+  for i in "${!groups[@]}"; do
+    for ws in ${groups[$i]}; do
+      echo "$ws ${order[$i]:-${order[${#order[@]} - 1]}}"
+    done
+  done
 }
 
 # Columns on landscape, rows on portrait. A workspace is set once, when it first gets a window or
 # lands on a monitor of the other shape, so a manual alt-slash survives.
+# This runs on every focus change: both queries run at once and the rest stays in bash.
 orient() {
-  local tmp empty ws mon root want
+  local splits=" " empty=" " before="" now="" answered=0 ws mon root want
   [ -s "$map_cache" ] || return 0
-  tmp=$(mktemp "$state/oriented.XXXXXX") || return 1
-  empty=" $(aerospace list-workspaces --monitor all --empty | tr '\n' ' ')"
+  exec 3< <(aerospace list-workspaces --monitor all --empty)
+  exec 4< <(aerospace list-workspaces --all --format '%{workspace} %{monitor-id} %{workspace-root-container-layout}')
+
+  while read -r mon _ want; do splits+="$mon:$want "; done <"$map_cache"
+  [ ! -f "$oriented" ] || IFS= read -r -d '' before <"$oriented"
+  while read -r ws; do empty+="$ws "; done <&3
+
   while read -r ws mon root; do
-    want=$(awk -v m="$mon" '$1 == m { print $3 }' "$map_cache")
-    [ -n "$want" ] || continue
-    case "$empty" in
-      *" $ws "*) ;;
-      *)
-        echo "$ws $want" >>"$tmp"
-        grep -qx "$ws $want" "$oriented" 2>/dev/null && continue
-        ;;
-    esac
+    answered=1
+    [[ "$splits" == *" $mon:"* ]] || continue
+    want=${splits#*" $mon:"}
+    want=${want%% *}
+    if [[ "$empty" != *" $ws "* ]]; then
+      now+="$ws $want"$'\n'
+      [[ $'\n'"$before" != *$'\n'"$ws $want"$'\n'* ]] || continue
+    fi
     [ "${root%%_*}" = "$want" ] || aerospace layout --root --workspace "$ws" "${want}_${root#*_}"
-  done < <(aerospace list-workspaces --all --format '%{workspace} %{monitor-id} %{workspace-root-container-layout}')
-  mv "$tmp" "$oriented"
+  done <&4
+
+  # No answer at all means AeroSpace is down, not that every workspace was emptied.
+  [ "$answered" = 1 ] && [ "$now" != "$before" ] || return 0
+  printf '%s' "$now" >"$oriented.$$" && mv "$oriented.$$" "$oriented"
 }
 
 ws_list() { aerospace list-workspaces "$@"; }
 
 apply() {
-  local order i target ws moved=0 focused visible before pick
-  read -r -d '' -a order < <(roles)
+  local target ws moved=0 focused visible before pick map
   focused=$(ws_list --focused)
   visible=" $(ws_list --monitor all --visible | tr '\n' ' ')"
-  before=$(ws_list --all --format '%{workspace} %{monitor-id}')
+  before=$'\n'$(ws_list --all --format '%{workspace} %{monitor-id}')$'\n'
 
-  for i in "${!groups[@]}"; do
-    target=${order[$i]:-${order[${#order[@]} - 1]}}
-    for ws in ${groups[$i]}; do
-      grep -qx "$ws $target" <<<"$before" && continue
-      aerospace move-workspace-to-monitor --workspace "$ws" "$target" >/dev/null || die "cannot move workspace $ws"
-      moved=1
-    done
-  done
+  while read -r ws target; do
+    [[ "$before" != *$'\n'"$ws $target"$'\n'* ]] || continue
+    aerospace move-workspace-to-monitor --workspace "$ws" "$target" >/dev/null || die "cannot move workspace $ws"
+    moved=1
+  done < <(plan)
 
   # Moving a workspace also makes it visible, so put back what was on screen.
   if [ "$moved" = 1 ]; then
-    for target in "${order[@]}"; do
+    for target in $(roles); do
       pick=""
       for ws in $(ws_list --monitor "$target" --empty no) $(ws_list --monitor "$target"); do
         case " ${groups[*]} " in *" $ws "*) ;; *) continue ;; esac
@@ -131,7 +145,6 @@ apply() {
     aerospace workspace "$focused" 2>/dev/null
   fi
 
-  local map
   map=$(bar_map)
   if [ "$moved" = 1 ] || [ "$map" != "$(cat "$map_cache" 2>/dev/null)" ]; then
     mkdir -p "$state"
@@ -142,16 +155,9 @@ apply() {
 }
 
 status() {
-  local order i id line
-  read -r -d '' -a order < <(roles)
-  while IFS=$'\t' read -r id _ _ _ name; do
-    line=""
-    for i in "${!groups[@]}"; do
-      [ "${order[$i]:-${order[${#order[@]} - 1]}}" = "$id" ] && line="$line ${groups[$i]}"
-    done
-    [ "$id" = "${order[0]}" ] && name="$name (primary)"
-    printf '%s  %-34s%s\n' "$id" "$name" "$line"
-  done <<<"$mons"
+  awk -F '\t' '
+    FILENAME == ARGV[1] { split($0, p, " "); if (FNR == 1) primary = p[2]; ws[p[2]] = ws[p[2]] " " p[1]; next }
+    { printf "%s  %-34s%s\n", $1, $5 ($1 == primary ? " (primary)" : ""), ws[$1] }' <(plan) <(echo "$mons")
 }
 
 primary() {

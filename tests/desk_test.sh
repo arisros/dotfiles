@@ -197,6 +197,46 @@ test_emptied_workspace_forgets_the_manual_layout() {
   eq reset "$(root_of a)" v_tiles
 }
 
+test_orient_with_aerospace_down_keeps_the_manual_layout() {
+  connect "$laptop" "$portrait" "$wide"
+  windows "a|1|Chrome"
+  "$desk" apply
+  aerospace layout --root --workspace a h_tiles
+  touch "$FAKE/down"
+  "$desk" orient
+  rm "$FAKE/down"
+  "$desk" orient
+  eq manual "$(root_of a)" h_tiles
+}
+
+# It runs on every focus change, so an idle run may only ask AeroSpace twice and start nothing else.
+test_idle_orient_is_cheap() {
+  connect "$laptop" "$portrait" "$wide"
+  windows "a|1|Chrome" "1|2|Ghostty"
+  "$desk" apply
+  : >"$FAKE/aerospace.calls"
+  local tool
+  mkdir "$FAKE/bin"
+  for tool in awk grep jq mktemp mv tr cut osascript sketchybar; do
+    printf '#!/bin/sh\necho %s >>"$FAKE/tools"\n' "$tool" >"$FAKE/bin/$tool"
+  done
+  chmod +x "$FAKE"/bin/*
+  # The fake aerospace needs the real tools, so it answers from a recording here.
+  aerospace list-workspaces --monitor all --empty >"$FAKE/empty"
+  aerospace list-workspaces --all --format '%{workspace} %{monitor-id} %{workspace-root-container-layout}' >"$FAKE/all"
+  printf '#!/bin/sh\necho "$1" >>"$FAKE/asked"\ncase "$*" in *--empty*) cat "$FAKE/empty" ;; *) cat "$FAKE/all" ;; esac\n' >"$FAKE/bin/aerospace"
+  chmod +x "$FAKE/bin/aerospace"
+  PATH="$FAKE/bin:$PATH" "$desk" orient
+  eq "aerospace calls" "$(paste -sd ' ' - <"$FAKE/asked")" "list-workspaces list-workspaces"
+  eq "other tools" "$(cat "$FAKE/tools" 2>/dev/null)" ""
+}
+
+test_status_lists_groups_and_primary() {
+  connect "$laptop" "$wide"
+  eq status "$("$desk" | tr -s ' ')" "1 Built-in Retina Display q w e r t a s d f g
+2 DELL P2425H (primary) 1 2 3 4 5"
+}
+
 test_orient_keeps_accordion() {
   connect "$laptop" "$portrait" "$wide"
   windows "a|1|Chrome"
@@ -270,6 +310,46 @@ test_sync_on_a_cleared_bar_never_calls_bare_sketchybar() {
   eq "bare calls" "$(grep -c bare "$FAKE/bar.log")" 0
 }
 
+test_sync_with_aerospace_down_keeps_the_icons() {
+  connect "$laptop" "$wide"
+  windows "1|10|Ghostty"
+  "$desk" apply
+  load_bar
+  sync
+  touch "$FAKE/down"
+  sync
+  eq icons "$(bar_items)" "q w e r t a s d f g 1 app.10 2 3 4 5"
+}
+
+test_window_icons_follow_their_workspace_to_another_display() {
+  connect "$laptop" "$portrait" "$wide"
+  windows "1|10|Google Chrome"
+  "$desk" apply
+  load_bar
+  sync
+  eq before "$(prop app.10 display)" 1
+  "$desk" primary p2222 >/dev/null
+  sync
+  eq after "$(prop app.10 display)" 3
+}
+
+# It runs on every focus change, so the cost must not grow with the number of windows.
+test_sync_starts_no_process_per_window() {
+  connect "$laptop" "$wide"
+  windows "1|1|A" "1|2|B" "2|3|C" "2|4|D" "3|5|E" "q|6|F" "q|7|G" "a|8|H"
+  "$desk" apply
+  load_bar
+  sync
+  # shellcheck source=sketchybar/helper_sketchybar.sh
+  source "$CONFIG_DIR/helper_sketchybar.sh"
+  awk() { echo awk >>"$FAKE/tools"; }
+  grep() { echo grep >>"$FAKE/tools"; }
+  tr() { echo tr >>"$FAKE/tools"; }
+  sync_bar
+  unset -f awk grep tr
+  eq "text tools" "$(cat "$FAKE/tools" 2>/dev/null)" ""
+}
+
 test_empty_display_map_still_draws_the_bar() {
   connect "$laptop"
   windows "1|10|Ghostty"
@@ -306,7 +386,7 @@ run() {
   bad=0
   setup
   "$1"
-  if [ "$bad" = 0 ]; then echo "ok   ${1#test_}"; else echo "FAIL ${1#test_}"; fi
+  if [ "$bad" = 0 ]; then echo "ok   ${1#test_}" && touch "$root_tmp/$1.ok"; else echo "FAIL ${1#test_}"; fi
 }
 
 tests=$(declare -F | awk -v f="${1:-}" '$3 ~ /^test_/ && index($3, f) { print $3 }')
@@ -322,6 +402,6 @@ wait
 
 for t in $tests; do
   cat "$root_tmp/$t.out"
-  tail -1 "$root_tmp/$t.out" | grep -q '^ok ' || failures=$((failures + 1))
+  [ -e "$root_tmp/$t.ok" ] || failures=$((failures + 1))
 done
 [ "$failures" = 0 ] || { echo "$failures failed" && exit 1; }

@@ -1,5 +1,4 @@
 # shellcheck shell=bash
-source "$CONFIG_DIR/env.sh"
 
 bar_groups=("q w e r t" "a s d f g" "1 2 3 4 5")
 
@@ -47,53 +46,68 @@ add_workspace_watcher() {
         --subscribe aerospace.watcher aerospace_workspace_change
 }
 
-# "<workspace> <sketchybar display> <visible>" per line. The map is written by `desk map` on bar load.
-workspace_displays() {
-    aerospace list-workspaces --all --format '%{workspace} %{monitor-id} %{workspace-is-visible}' |
-        awk 'FILENAME == ARGV[1] { display[$1] = $2; next } { print $1, ($2 in display ? display[$2] : 1), $3 }' \
-            "${XDG_STATE_HOME:-$HOME/.local/state}/desk/sketchybar-map" -
+# Sets REPLY to the value of <key> in a " key:value key:value " list.
+lookup() {
+    REPLY=""
+    [[ "$1" == *" $2:"* ]] || return 1
+    REPLY=${1#*" $2:"}
+    REPLY=${REPLY%% *}
 }
 
 # Redraws every workspace, divider and window from the current AeroSpace state.
+# This runs on every focus change: the queries run at once and the rest stays in bash.
 sync_bar() {
-    local spaces windows items args=()
-    spaces=$(workspace_displays)
-    windows=$(aerospace list-windows --all --format '%{workspace}%{tab}%{window-id}%{tab}%{app-name}') || return
+    local map="${XDG_STATE_HOME:-$HOME/.local/state}/desk/sketchybar-map"
+    local items displays=" " spaces=" " args=() REPLY
+    exec 3< <(aerospace list-workspaces --all --format '%{workspace} %{monitor-id} %{workspace-is-visible}')
+    exec 4< <({
+        aerospace list-windows --all --format '%{workspace}%{tab}%{window-id}%{tab}%{app-name}' || echo '!'
+    } | sort -t $'\t' -k1,1 -k2,2n)
     items=" $(sketchybar --query bar | jq -r '.items | join(" ")') "
-    [[ -n "$spaces" && "$items" == *" space."* ]] || return
+    [[ "$items" == *" space."* ]] || return
 
-    local sid display visible
-    while read -r sid display visible; do
+    # Written by `desk map` on bar load.
+    local sid mon display visible
+    if [[ -f "$map" ]]; then
+        while read -r mon display _; do displays+="$mon:$display "; done < "$map"
+    fi
+
+    while read -r sid mon visible; do
+        lookup "$displays" "$mon" || REPLY=1
+        spaces+="$sid:$REPLY "
         [[ "$items" == *" space.$sid "* ]] || continue
         if [[ "$visible" == true ]]; then
-            args+=(--set "space.$sid" display="$display" background.color=0xFFCC6766 label.color=0xFF000000)
+            args+=(--set "space.$sid" display="$REPLY" background.color=0xFFCC6766 label.color=0xFF000000)
         else
-            args+=(--set "space.$sid" display="$display" background.color=0xFF000000 label.color=0xFFFFFFFF)
+            args+=(--set "space.$sid" display="$REPLY" background.color=0xFF000000 label.color=0xFFFFFFFF)
         fi
-    done <<< "$spaces"
+    done <&3
+    [[ "$spaces" != " " ]] || return
 
     # A divider only separates two groups that share a display.
     local group seen=" "
     for group in "${bar_groups[@]}"; do
         sid=${group%% *}
-        display=$(awk -v s="$sid" '$1 == s { print $2 }' <<< "$spaces")
-        if [[ "$items" == *" divider.$sid "* && -n "$display" ]]; then
-            if [[ "$seen" == *" $display "* ]]; then
-                args+=(--set "divider.$sid" display="$display" drawing=on)
+        lookup "$spaces" "$sid" || continue
+        if [[ "$items" == *" divider.$sid "* ]]; then
+            if [[ "$seen" == *" $REPLY "* ]]; then
+                args+=(--set "divider.$sid" display="$REPLY" drawing=on)
             else
                 args+=(--set "divider.$sid" drawing=off)
             fi
         fi
-        seen+="$display "
+        seen+="$REPLY "
     done
 
     local id app anchor="" last="" live=" "
     while IFS=$'\t' read -r sid id app; do
+        # The window query failed: leave the icons alone instead of removing them all.
+        [[ "$sid" != '!' ]] || return
         [[ -n "$id" && "$items" == *" space.$sid "* ]] || continue
         live+="app.$id "
         [[ "$sid" == "$last" ]] || anchor="space.$sid"
         last=$sid
-        display=$(awk -v s="$sid" '$1 == s { print $2 }' <<< "$spaces")
+        lookup "$spaces" "$sid"
         if [[ "$items" != *" app.$id "* ]]; then
             args+=(--add item "app.$id" left
                 --set "app.$id"
@@ -108,9 +122,9 @@ sync_bar() {
                 icon.width=30
                 icon.font="sketchybar-app-font:Regular:14.0")
         fi
-        args+=(--set "app.$id" display="$display" --move "app.$id" after "$anchor")
+        args+=(--set "app.$id" display="$REPLY" --move "app.$id" after "$anchor")
         anchor="app.$id"
-    done < <(sort -t $'\t' -k1,1 -k2,2n <<< "$windows")
+    done <&4
 
     local item
     for item in $items; do
