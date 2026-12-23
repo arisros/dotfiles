@@ -310,6 +310,46 @@ test_sync_on_a_cleared_bar_never_calls_bare_sketchybar() {
   eq "bare calls" "$(grep -c bare "$FAKE/bar.log")" 0
 }
 
+test_sync_with_aerospace_down_keeps_the_icons() {
+  connect "$laptop" "$wide"
+  windows "1|10|Ghostty"
+  "$desk" apply
+  load_bar
+  sync
+  touch "$FAKE/down"
+  sync
+  eq icons "$(bar_items)" "q w e r t a s d f g 1 app.10 2 3 4 5"
+}
+
+test_window_icons_follow_their_workspace_to_another_display() {
+  connect "$laptop" "$portrait" "$wide"
+  windows "1|10|Google Chrome"
+  "$desk" apply
+  load_bar
+  sync
+  eq before "$(prop app.10 display)" 1
+  "$desk" primary p2222 >/dev/null
+  sync
+  eq after "$(prop app.10 display)" 3
+}
+
+# It runs on every focus change, so the cost must not grow with the number of windows.
+test_sync_starts_no_process_per_window() {
+  connect "$laptop" "$wide"
+  windows "1|1|A" "1|2|B" "2|3|C" "2|4|D" "3|5|E" "q|6|F" "q|7|G" "a|8|H"
+  "$desk" apply
+  load_bar
+  sync
+  # shellcheck source=sketchybar/helper_sketchybar.sh
+  source "$CONFIG_DIR/helper_sketchybar.sh"
+  awk() { echo awk >>"$FAKE/tools"; }
+  grep() { echo grep >>"$FAKE/tools"; }
+  tr() { echo tr >>"$FAKE/tools"; }
+  sync_bar
+  unset -f awk grep tr
+  eq "text tools" "$(cat "$FAKE/tools" 2>/dev/null)" ""
+}
+
 test_empty_display_map_still_draws_the_bar() {
   connect "$laptop"
   windows "1|10|Ghostty"
