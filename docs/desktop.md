@@ -35,6 +35,32 @@ flowchart LR
 
 `install.sh` writes the plists but never runs `launchctl load`; they start at next login.
 
+## Monitors
+
+`bin/desk` spreads the workspace groups over whatever monitors are connected, with no monitor names in any config.
+
+```bash
+desk                        # which group is on which monitor
+desk primary                # pick the primary in fzf
+desk primary p2425          # or by id or part of the name
+desk primary --macos p2425  # also make it the macOS main display
+desk primary auto           # forget the choice for this set of monitors
+```
+
+| Group | Monitor |
+|---|---|
+| 1 to 5 | primary: the saved choice, else the widest external |
+| q w e r t | built-in, or the next external when the built-in is primary |
+| a s d f g | the next external left to right, else shares the last monitor |
+
+The choice is saved per set of monitors in `~/.local/state/desk/primary`. AeroSpace runs `desk apply` at startup, Hammerspoon runs it when a display comes or goes.
+
+`desk orient` runs on every focus change: windows split into columns on a landscape monitor and rows on a portrait one. It sets a workspace once, when it gets its first window or moves to a monitor of the other shape, so a manual `alt-/` stays.
+
+The bar redraws itself from AeroSpace state (`sync_bar` in `sketchybar/helper_sketchybar.sh`) on every focus or workspace change. A divider shows only between groups that share a monitor.
+
+`tests/desk_test.sh [filter]` covers `desk` and the bar sync against fake CLIs in `tests/fakes`, so it never moves a real window. CI runs it too.
+
 ## Browser prefix layer
 
 ```mermaid

@@ -1,72 +1,17 @@
-#!bin/bash
-source "$CONFIG_DIR/env.sh" # Loads all defined colors
+# shellcheck shell=bash
+source "$CONFIG_DIR/env.sh"
 
-get_count_monitors() {
-    count_monitors=$(aerospace list-monitors | wc -l)
-    echo $count_monitors
-}
-
-MONITORS_STATE="$CACHE_DIR/monitors"
-
-list_monitor_displays() {
-    aerospace list-monitors --format '%{monitor-id} %{monitor-appkit-nsscreen-screens-id} %{monitor-name}' 2>/dev/null
-}
-
-# AeroSpace numbers monitors left to right, sketchybar by NSScreen order
-get_display_for_monitor() {
-    local display
-    display=$(list_monitor_displays | awk -v id="$1" '$1 == id { print $2 }')
-    echo "${display:-1}"
-}
-
-save_monitors() {
-    mkdir -p "$CACHE_DIR"
-    list_monitor_displays > "$MONITORS_STATE"
-}
-
-monitors_changed() {
-    local current
-    current=$(list_monitor_displays)
-    [[ -n "$current" && "$current" != "$(cat "$MONITORS_STATE" 2>/dev/null)" ]]
-}
-
-focus_workspace() {
-    local focused="$1"
-    local args=()
-
-    for sid in $(aerospace list-workspaces --monitor focused); do
-        if [[ "$sid" == "$focused" ]]; then
-            args+=(--set "space.$sid" background.color=0xFFCC6766 label.color=0xFF000000)
-        else
-            args+=(--set "space.$sid" background.color=0xFF000000 label.color=0xFFFFFFFF)
-        fi
-    done
-    [[ ${#args[@]} -gt 0 ]] && sketchybar "${args[@]}"
-}
-
-add_empty_space() {
-    local sid="$1"
-    local monitor="$2"
-
-    sketchybar --add item "empty_space.$sid" left \
-        --set "empty_space.$sid" \
-        display="$monitor" \
-        width=20
-}
+bar_groups=("q w e r t" "a s d f g" "1 2 3 4 5")
 
 add_workspace() {
     local sid="$1"
-    local monitor="$2"
-    # sid to uppercase label
-    local label=$(tr '[:lower:]' '[:upper:]' <<< "$sid")
 
     sketchybar --add item "space.$sid" left \
         --set "space.$sid" \
-        display="$monitor" \
         width=30 \
         icon.padding_right=0 \
         icon.padding_left=0 \
-        label="$label" \
+        label="$(tr '[:lower:]' '[:upper:]' <<< "$sid")" \
         label.width=30 \
         label.color=0xFFFFFFFF \
         label.font="IBM Plex Mono:Regular:12.0" \
@@ -77,50 +22,12 @@ add_workspace() {
         icon.color=0xFFFFFFFF
 }
 
-add_workspace_watcher() {
-    sketchybar --add item aerospace.watcher left \
-        --set aerospace.watcher drawing=off updates=on script="$CONFIG_DIR/sketch_aero.sh" \
-        --subscribe aerospace.watcher aerospace_workspace_change
-}
-
-remove_window() {
-    local sid="$1"
-    local window_id="$2"
-
-    sketchybar --remove "app.$window_id"
-}
-
-add_window() {
-    local sid="$1"
-    local monitor="$2"
-    local app_name="$3"
-    local window_id="$4"
-
-    icon="$($CONFIG_DIR/icons_apps.sh "$app_name")"
-
-    sketchybar --add item "app.$window_id" left \
-        --move "app.$window_id" after "space.$sid" \
-        --set "app.$window_id" \
-        display="$monitor" \
-        width=30 \
-        icon.padding_right=0 \
-        icon.padding_left=0 \
-        label.padding_left=0 \
-        label.padding_right=0 \
-        background.color=0xFF5c5c5c \
-        background.height=30 \
-        icon="$icon" \
-        icon.width=30 \
-        icon.font="sketchybar-app-font:Regular:14.0"
-
-}
-
 add_divider() {
     local sid="$1"
-    local monitor="$2"
 
     sketchybar --add item "divider.$sid" left \
         --set "divider.$sid" \
+        drawing=off \
         width=20 \
         background.padding_left=10 \
         background.height=1 \
@@ -131,60 +38,84 @@ add_divider() {
         icon.padding_right=0 \
         icon.padding_left=0 \
         label.padding_left=0 \
-        label.padding_right=0 \
-        display="$monitor"
+        label.padding_right=0
 }
 
-find_windows_in_workspace() {
-    local sid="$1"
-    local monitor="$2"
+add_workspace_watcher() {
+    sketchybar --add item aerospace.watcher left \
+        --set aerospace.watcher drawing=off updates=on script="$CONFIG_DIR/sketch_aero.sh" \
+        --subscribe aerospace.watcher aerospace_workspace_change
+}
 
-    local all_win bar_items args=()
-    all_win=$(aerospace list-windows --all --json --format '%{workspace}%{window-id}%{app-name}') || return
-    bar_items=" $(sketchybar --query bar | jq -r '[.items[] | select(startswith("app."))] | join(" ")') "
+# "<workspace> <sketchybar display> <visible>" per line. The map is written by `desk map` on bar load.
+workspace_displays() {
+    aerospace list-workspaces --all --format '%{workspace} %{monitor-id} %{workspace-is-visible}' |
+        awk 'FILENAME == ARGV[1] { display[$1] = $2; next } { print $1, ($2 in display ? display[$2] : 1), $3 }' \
+            "${XDG_STATE_HOME:-$HOME/.local/state}/desk/sketchybar-map" -
+}
 
-    local workspace window_id app_name
-    while IFS=$'\t' read -r workspace window_id app_name; do
-        [[ "$workspace" != "$sid" || -z "$app_name" ]] && continue
-        if [[ "$bar_items" == *" app.$window_id "* ]]; then
-            args+=(--set "app.$window_id" display="$monitor" --move "app.$window_id" after "space.$sid")
+# Redraws every workspace, divider and window from the current AeroSpace state.
+sync_bar() {
+    local spaces windows items args=()
+    spaces=$(workspace_displays)
+    windows=$(aerospace list-windows --all --format '%{workspace}%{tab}%{window-id}%{tab}%{app-name}') || return
+    items=" $(sketchybar --query bar | jq -r '.items | join(" ")') "
+    [[ -n "$spaces" && "$items" == *" space."* ]] || return
+
+    local sid display visible
+    while read -r sid display visible; do
+        [[ "$items" == *" space.$sid "* ]] || continue
+        if [[ "$visible" == true ]]; then
+            args+=(--set "space.$sid" display="$display" background.color=0xFFCC6766 label.color=0xFF000000)
         else
-            add_window "$sid" "$monitor" "$app_name" "$window_id"
+            args+=(--set "space.$sid" display="$display" background.color=0xFF000000 label.color=0xFFFFFFFF)
         fi
-    done < <(jq -r '.[] | [.workspace, (."window-id" | tostring), ."app-name"] | @tsv' <<< "$all_win")
+    done <<< "$spaces"
 
-    local live
-    live=" $(jq -r '[.[]."window-id"] | join(" ")' <<< "$all_win") "
-    for item in $bar_items; do
-        [[ "$live" == *" ${item#app.} "* ]] || args+=(--remove "$item")
+    # A divider only separates two groups that share a display.
+    local group seen=" "
+    for group in "${bar_groups[@]}"; do
+        sid=${group%% *}
+        display=$(awk -v s="$sid" '$1 == s { print $2 }' <<< "$spaces")
+        if [[ "$items" == *" divider.$sid "* && -n "$display" ]]; then
+            if [[ "$seen" == *" $display "* ]]; then
+                args+=(--set "divider.$sid" display="$display" drawing=on)
+            else
+                args+=(--set "divider.$sid" drawing=off)
+            fi
+        fi
+        seen+="$display "
     done
 
-    [[ ${#args[@]} -gt 0 ]] && sketchybar "${args[@]}"
-}
+    local id app anchor="" last="" live=" "
+    while IFS=$'\t' read -r sid id app; do
+        [[ -n "$id" && "$items" == *" space.$sid "* ]] || continue
+        live+="app.$id "
+        [[ "$sid" == "$last" ]] || anchor="space.$sid"
+        last=$sid
+        display=$(awk -v s="$sid" '$1 == s { print $2 }' <<< "$spaces")
+        if [[ "$items" != *" app.$id "* ]]; then
+            args+=(--add item "app.$id" left
+                --set "app.$id"
+                width=30
+                icon.padding_right=0
+                icon.padding_left=0
+                label.padding_left=0
+                label.padding_right=0
+                background.color=0xFF5c5c5c
+                background.height=30
+                icon="$("$CONFIG_DIR/icons_apps.sh" "$app")"
+                icon.width=30
+                icon.font="sketchybar-app-font:Regular:14.0")
+        fi
+        args+=(--set "app.$id" display="$display" --move "app.$id" after "$anchor")
+        anchor="app.$id"
+    done < <(sort -t $'\t' -k1,1 -k2,2n <<< "$windows")
 
-add_windows_to_workspace() {
-    local sid="$1"
-    local monitor="$2"
-
-    json_items=$(aerospace list-windows --workspace "$sid" --json --format '%{monitor-id}%{workspace}%{app-bundle-id}%{window-id}%{app-name}')
-
-    if ! jq -e '.' <<< "$json_items" >/dev/null 2>&1; then
-        echo "Invalid JSON from Aerospace" >&2
-        return
-    fi
-
-
-    count=$(jq length <<< "$json_items" 2>/dev/null || echo 0)
-    [[ ! "$count" =~ ^[0-9]+$ ]] && return
-
-    for ((i = 0; i < count; i++)); do
-        workspace=$(jq -r --argjson i "$i" '.[$i]["workspace"] // empty' <<< "$json_items")
-        app_name=$(jq -r --argjson i "$i" '.[$i]["app-name"] // empty' <<< "$json_items")
-        window_id=$(jq -r --argjson i "$i" '.[$i]["window-id"] // empty' <<< "$json_items")
-
-        [[ "$workspace" != "$sid" ]] && continue
-        [[ -z "$app_name" ]] && continue
-
-        add_window "$sid" "$monitor" "$app_name" "$window_id"
+    local item
+    for item in $items; do
+        [[ "$item" != app.* || "$live" == *" $item "* ]] || args+=(--remove "$item")
     done
+
+    sketchybar "${args[@]}"
 }

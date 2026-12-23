@@ -1,0 +1,200 @@
+#!/usr/bin/env bash
+# Usage: desk [status] | desk primary [--macos] [<id>|<name>|auto] | desk apply | desk orient | desk map
+# Spreads the AeroSpace workspace groups over whatever monitors are connected.
+
+set -u
+export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+
+groups=("1 2 3 4 5" "q w e r t" "a s d f g")
+state="${XDG_STATE_HOME:-$HOME/.local/state}/desk"
+map_cache="$state/sketchybar-map"
+choices="$state/primary"
+oriented="$state/oriented"
+
+die() {
+  echo "desk: $*" >&2
+  exit 1
+}
+
+# Tab separated, left to right: aerospace id, CoreGraphics display id, width, split (h or v), name.
+monitors() {
+  local screens
+  screens=$(osascript -l JavaScript -e '
+    ObjC.import("AppKit");
+    JSON.stringify($.NSScreen.screens.js.map((s, i) => ({
+      idx: i + 1,
+      did: s.deviceDescription.objectForKey("NSScreenNumber").js,
+      w: s.frame.size.width,
+      h: s.frame.size.height,
+    })))') || return 1
+  aerospace list-monitors --json \
+    --format '%{monitor-id}%{monitor-name}%{monitor-appkit-nsscreen-screens-id}' |
+    jq -r --argjson screens "$screens" '
+      sort_by(."monitor-id")[] | . as $m
+      | ($screens[] | select(.idx == $m."monitor-appkit-nsscreen-screens-id")) as $s
+      | [$m."monitor-id", $s.did, $s.w, (if $s.h > $s.w then "v" else "h" end), $m."monitor-name"] | @tsv'
+}
+
+desk_key() { cut -f5 <<<"$mons" | paste -sd '|' -; }
+
+saved_primary() {
+  [ -f "$choices" ] || return 0
+  awk -F '\t' -v k="$(desk_key)" '$1 == k { print $2 }' "$choices"
+}
+
+save_primary() {
+  local key tmp
+  key=$(desk_key)
+  mkdir -p "$state"
+  tmp=$(mktemp "$state/primary.XXXXXX") || return 1
+  [ -f "$choices" ] && awk -F '\t' -v k="$key" '$1 != k' "$choices" >"$tmp"
+  [ "$1" = auto ] || printf '%s\t%s\n' "$key" "$1" >>"$tmp"
+  mv "$tmp" "$choices"
+}
+
+# Widest external monitor, or the built-in one when it is alone.
+auto_primary() {
+  awk -F '\t' '{ w = ($5 ~ /^Built-in/) ? 0 : $3; if (NR == 1 || w > max) { max = w; id = $1 } }
+    END { print id }' <<<"$mons"
+}
+
+# Monitor ids in group order: primary, built-in, then the other externals left to right.
+roles() {
+  local primary
+  primary=$(saved_primary)
+  [ -n "$primary" ] || primary=$(auto_primary)
+  echo "$primary"
+  awk -F '\t' -v p="$primary" '$1 != p && $5 ~ /^Built-in/ { print $1 }' <<<"$mons"
+  awk -F '\t' -v p="$primary" '$1 != p && $5 !~ /^Built-in/ { print $1 }' <<<"$mons"
+}
+
+# "<aerospace id> <sketchybar display> <split>" per line.
+bar_map() {
+  local bar id did split
+  bar=$(sketchybar --query displays) || return 1
+  while IFS=$'\t' read -r id did _ split _; do
+    echo "$id $(jq -r --argjson d "$did" '.[] | select(.DirectDisplayID == $d) | ."arrangement-id"' <<<"$bar") $split"
+  done <<<"$mons"
+}
+
+# Columns on landscape, rows on portrait. A workspace is set once, when it first gets a window or
+# lands on a monitor of the other shape, so a manual alt-slash survives.
+orient() {
+  local tmp empty ws mon root want
+  [ -s "$map_cache" ] || return 0
+  tmp=$(mktemp "$state/oriented.XXXXXX") || return 1
+  empty=" $(aerospace list-workspaces --monitor all --empty | tr '\n' ' ')"
+  while read -r ws mon root; do
+    want=$(awk -v m="$mon" '$1 == m { print $3 }' "$map_cache")
+    [ -n "$want" ] || continue
+    case "$empty" in
+      *" $ws "*) ;;
+      *)
+        echo "$ws $want" >>"$tmp"
+        grep -qx "$ws $want" "$oriented" 2>/dev/null && continue
+        ;;
+    esac
+    [ "${root%%_*}" = "$want" ] || aerospace layout --root --workspace "$ws" "${want}_${root#*_}"
+  done < <(aerospace list-workspaces --all --format '%{workspace} %{monitor-id} %{workspace-root-container-layout}')
+  mv "$tmp" "$oriented"
+}
+
+ws_list() { aerospace list-workspaces "$@"; }
+
+apply() {
+  local order i target ws moved=0 focused visible before pick
+  read -r -d '' -a order < <(roles)
+  focused=$(ws_list --focused)
+  visible=" $(ws_list --monitor all --visible | tr '\n' ' ')"
+  before=$(ws_list --all --format '%{workspace} %{monitor-id}')
+
+  for i in "${!groups[@]}"; do
+    target=${order[$i]:-${order[${#order[@]} - 1]}}
+    for ws in ${groups[$i]}; do
+      grep -qx "$ws $target" <<<"$before" && continue
+      aerospace move-workspace-to-monitor --workspace "$ws" "$target" >/dev/null || die "cannot move workspace $ws"
+      moved=1
+    done
+  done
+
+  # Moving a workspace also makes it visible, so put back what was on screen.
+  if [ "$moved" = 1 ]; then
+    for target in "${order[@]}"; do
+      pick=""
+      for ws in $(ws_list --monitor "$target" --empty no) $(ws_list --monitor "$target"); do
+        case " ${groups[*]} " in *" $ws "*) ;; *) continue ;; esac
+        [ -n "$pick" ] || pick=$ws
+        case "$visible" in *" $ws "*) pick=$ws && break ;; esac
+      done
+      [ -z "$pick" ] || aerospace workspace "$pick"
+    done
+    aerospace workspace "$focused" 2>/dev/null
+  fi
+
+  local map
+  map=$(bar_map)
+  if [ "$moved" = 1 ] || [ "$map" != "$(cat "$map_cache" 2>/dev/null)" ]; then
+    mkdir -p "$state"
+    [ -z "$map" ] || echo "$map" >"$map_cache"
+    sketchybar --reload
+  fi
+  orient
+}
+
+status() {
+  local order i id line
+  read -r -d '' -a order < <(roles)
+  while IFS=$'\t' read -r id _ _ _ name; do
+    line=""
+    for i in "${!groups[@]}"; do
+      [ "${order[$i]:-${order[${#order[@]} - 1]}}" = "$id" ] && line="$line ${groups[$i]}"
+    done
+    [ "$id" = "${order[0]}" ] && name="$name (primary)"
+    printf '%s  %-34s%s\n' "$id" "$name" "$line"
+  done <<<"$mons"
+}
+
+primary() {
+  local macos=0 want id did
+  [ "${1:-}" = --macos ] && macos=1 && shift
+  want=${1:-}
+  if [ -z "$want" ]; then
+    id=$(status | fzf --height=~10 --reverse --prompt='primary> ' | awk '{ print $1 }')
+    [ -n "$id" ] || exit 130
+  elif [ "$want" = auto ]; then
+    id=auto
+  else
+    id=$(awk -F '\t' -v w="$want" '$1 == w || index(tolower($5), tolower(w)) { print $1; exit }' <<<"$mons")
+    [ -n "$id" ] || die "no monitor matches '$want'"
+  fi
+  save_primary "$id" || die "cannot save the choice"
+
+  if [ "$macos" = 1 ]; then
+    did=$(awk -F '\t' -v i="$(roles | head -1)" '$1 == i { print $2 }' <<<"$mons")
+    [ "$(hs -c "hs.screen.find($did):setPrimary()")" = true ] || die "macOS refused the main display change"
+    sleep 2
+    mons=$(monitors)
+  fi
+  apply
+  status
+}
+
+# Runs on every focus change, so it skips the slower monitor query.
+if [ "${1:-}" = orient ]; then
+  orient
+  exit
+fi
+
+mons=$(monitors)
+[ -n "$mons" ] || die "no monitors, is AeroSpace running?"
+
+case "${1:-status}" in
+  status) status ;;
+  apply) apply ;;
+  map) mkdir -p "$state" && bar_map | tee "$map_cache" ;;
+  primary)
+    shift
+    primary "$@"
+    ;;
+  *) die "usage: desk [status] | primary [--macos] [<id>|<name>|auto] | apply | orient | map" ;;
+esac

@@ -1,37 +1,19 @@
-
 #!/bin/bash
 
-source "$CONFIG_DIR/env.sh" # Loads all defined colors
+# shellcheck source=sketchybar/helper_sketchybar.sh
 source "$CONFIG_DIR/helper_sketchybar.sh"
 
-save_monitors
+"$HOME/dotfiles/bin/desk" map >/dev/null
+
 sketchybar --add event aerospace_workspace_change
-count_monitors=$(get_count_monitors)
-divider_every=5
-divider_count=0
+sketchybar --add item empty_space left --set empty_space width=20
 
-for monitor_ in $(aerospace list-monitors | awk '{print $1}'); do
-    monitor=$(get_display_for_monitor "$monitor_")
-
-    [[ "$count_monitors" -gt 1 || "$monitor_" == 1 ]] && add_empty_space "$monitor_" "$monitor"
-
-    workspace_list=$(aerospace list-workspaces --monitor "$monitor_")
-    ordered=("q" "w" "e" "r" "t" "y" "u" "i" "o" "p" "a" "s" "d" "f" "g" "h" "j" "k" "l" "z" "x" "c" "v" "b" "n" "m" "z" "x" "c" "v" "b" "n" "m" "1" "2" "3" "4" "5" "6" "7" "8" "9")
-
-    for id in "${ordered[@]}"; do
-        while IFS= read -r sid; do
-            if [[ "$sid" == "$id" ]]; then
-                add_workspace "$sid" "$monitor"
-                add_windows_to_workspace "$sid" "$monitor"
-
-                ((divider_count++))
-                ((divider_count % divider_every == 0)) && add_divider "$sid" "$monitor"
-            else
-                continue
-            fi
-        done <<< "$workspace_list"
+for group in "${bar_groups[@]}"; do
+    add_divider "${group%% *}"
+    for sid in $(echo "$group"); do
+        add_workspace "$sid"
     done
 done
 
 add_workspace_watcher
-
+"$CONFIG_DIR/sketch_aero.sh"

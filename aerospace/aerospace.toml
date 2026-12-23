@@ -10,7 +10,7 @@ after-login-command = []
 # You can use it to add commands that run after AeroSpace startup.
 # 'after-startup-command' is run after 'after-login-command'
 # Available commands : https://nikitabobko.github.io/AeroSpace/commands
-after-startup-command = []
+after-startup-command = ['exec-and-forget $HOME/dotfiles/bin/desk apply']
 
 # Notify Sketchybar about workspace change
 exec-on-workspace-change = [
@@ -45,6 +45,12 @@ default-root-container-orientation = 'auto'
 # Fallback value (if you omit the key): on-focused-monitor-changed = []
 # TODO: relook because like glitch focus
 on-focused-monitor-changed = ['move-mouse window-lazy-center --fail-if-noop', 'move-mouse monitor-lazy-center']
+
+# Moving, opening or closing a window changes focus but not the workspace.
+on-focus-changed = [
+  'exec-and-forget /opt/homebrew/bin/sketchybar --trigger aerospace_workspace_change',
+  'exec-and-forget $HOME/dotfiles/bin/desk orient',
+]
 
 # You can effectively turn off macOS "Hide application" (cmd-h) feature by toggling this flag
 # Useful if you don't use this macOS feature, but accidentally hit cmd-h or cmd-alt-h key
@@ -143,46 +149,34 @@ automatically-unhide-macos-hidden-apps = false
     alt-f = ['workspace f', 'summon-workspace f']
     alt-g = ['workspace g', 'summon-workspace g']
     # See: https://nikitabobko.github.io/AeroSpace/commands#move-node-to-workspace
-    alt-shift-1 = 'move-node-to-workspace 1'
-    alt-shift-2 = 'move-node-to-workspace 2'
-    alt-shift-3 = 'move-node-to-workspace 3'
-    alt-shift-4 = 'move-node-to-workspace 4'
-    alt-shift-5 = 'move-node-to-workspace 5'
-    alt-shift-q = 'move-node-to-workspace q'
-    alt-shift-w = 'move-node-to-workspace w'
-    alt-shift-e = 'move-node-to-workspace e'
-    alt-shift-r = 'move-node-to-workspace r'
-    alt-shift-t = 'move-node-to-workspace t'
-    alt-shift-a = 'move-node-to-workspace a'
-    alt-shift-s = 'move-node-to-workspace s'
-    alt-shift-d = 'move-node-to-workspace d'
-    alt-shift-f = 'move-node-to-workspace f'
-    alt-shift-g = 'move-node-to-workspace g'
+    alt-shift-1 = 'move-node-to-workspace --focus-follows-window 1'
+    alt-shift-2 = 'move-node-to-workspace --focus-follows-window 2'
+    alt-shift-3 = 'move-node-to-workspace --focus-follows-window 3'
+    alt-shift-4 = 'move-node-to-workspace --focus-follows-window 4'
+    alt-shift-5 = 'move-node-to-workspace --focus-follows-window 5'
+    alt-shift-q = 'move-node-to-workspace --focus-follows-window q'
+    alt-shift-w = 'move-node-to-workspace --focus-follows-window w'
+    alt-shift-e = 'move-node-to-workspace --focus-follows-window e'
+    alt-shift-r = 'move-node-to-workspace --focus-follows-window r'
+    alt-shift-t = 'move-node-to-workspace --focus-follows-window t'
+    alt-shift-a = 'move-node-to-workspace --focus-follows-window a'
+    alt-shift-s = 'move-node-to-workspace --focus-follows-window s'
+    alt-shift-d = 'move-node-to-workspace --focus-follows-window d'
+    alt-shift-f = 'move-node-to-workspace --focus-follows-window f'
+    alt-shift-g = 'move-node-to-workspace --focus-follows-window g'
     # See: https://nikitabobko.github.io/AeroSpace/commands#workspace-back-and-forth
     alt-tab = ['workspace-back-and-forth', 'resize smart +0']
     # See: https://nikitabobko.github.io/AeroSpace/commands#move-workspace-to-monitor
-    alt-shift-tab = 'move-workspace-to-monitor --wrap-around next'
+    alt-shift-tab = [
+      'move-workspace-to-monitor --wrap-around next',
+      'exec-and-forget /opt/homebrew/bin/sketchybar --trigger aerospace_workspace_change',
+      'exec-and-forget $HOME/dotfiles/bin/desk orient',
+    ]
 
     # See: https://nikitabobko.github.io/AeroSpace/commands#mode
     alt-shift-semicolon = 'mode service'
 
-[workspace-to-monitor-force-assignment]
-    1 = ['Mi 27 NFGL', 'built-in', 'main']
-    2 = ['Mi 27 NFGL', 'built-in', 'main']
-    3 = ['Mi 27 NFGL', 'built-in', 'main']
-    4 = ['Mi 27 NFGL', 'built-in', 'main']
-    5 = ['Mi 27 NFGL', 'built-in', 'main']
-    q = ['built-in', 'main']
-    w = ['built-in', 'main']
-    e = ['built-in', 'main']
-    r = ['built-in', 'main']
-    t = ['built-in', 'main']
-    # The regex is any unknown display, such as a projector
-    a = ['DELL 1908WFP', '^(?!built-in|Mi 27 NFGL)', 'built-in', 'main']
-    s = ['DELL 1908WFP', '^(?!built-in|Mi 27 NFGL)', 'built-in', 'main']
-    d = ['DELL 1908WFP', '^(?!built-in|Mi 27 NFGL)', 'built-in', 'main']
-    f = ['DELL 1908WFP', '^(?!built-in|Mi 27 NFGL)', 'built-in', 'main']
-    g = ['DELL 1908WFP', '^(?!built-in|Mi 27 NFGL)', 'built-in', 'main']
+# No [workspace-to-monitor-force-assignment]: it would block bin/desk from moving workspaces.
 
 # 'service' binding mode declaration.
 # See: https://nikitabobko.github.io/AeroSpace/guide#binding-modes
@@ -209,6 +203,7 @@ automatically-unhide-macos-hidden-apps = false
 #     run = 'move-node-to-workspace 1'
 [[on-window-detected]]
     if.app-id = 'com.mitchellh.ghostty'
+    if.during-aerospace-startup = true
     run = 'move-node-to-workspace 1'
 [[on-window-detected]]
     if.app-id = 'com.spotify.client'

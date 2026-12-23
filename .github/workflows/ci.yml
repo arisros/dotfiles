@@ -22,6 +22,7 @@ jobs:
           shellcheck -x --severity=warning \
             install.sh \
             bin/clip-to-remote \
+            bin/desk \
             bin/gpg-unstick \
             bin/memcap \
             claude/skills/disk-cleaner/scan.sh \
@@ -44,7 +45,22 @@ jobs:
             __scripts__/render_mermaid.sh \
             __scripts__/sandi-setup.sh \
             __scripts__/sandi-state.sh \
-            __scripts__/scan_secrets.sh
+            __scripts__/scan_secrets.sh \
+            sketchybar/aerospaces.sh \
+            sketchybar/helper_sketchybar.sh \
+            sketchybar/sketch_aero.sh \
+            tests/desk_test.sh \
+            tests/fakes/aerospace \
+            tests/fakes/osascript \
+            tests/fakes/sketchybar
+
+  desk-tests:
+    name: desk unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run against fake aerospace and sketchybar
+        run: tests/desk_test.sh
 
   packages-debian:
     name: debian package list resolves
