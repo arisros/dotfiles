@@ -197,6 +197,46 @@ test_emptied_workspace_forgets_the_manual_layout() {
   eq reset "$(root_of a)" v_tiles
 }
 
+test_orient_with_aerospace_down_keeps_the_manual_layout() {
+  connect "$laptop" "$portrait" "$wide"
+  windows "a|1|Chrome"
+  "$desk" apply
+  aerospace layout --root --workspace a h_tiles
+  touch "$FAKE/down"
+  "$desk" orient
+  rm "$FAKE/down"
+  "$desk" orient
+  eq manual "$(root_of a)" h_tiles
+}
+
+# It runs on every focus change, so an idle run may only ask AeroSpace twice and start nothing else.
+test_idle_orient_is_cheap() {
+  connect "$laptop" "$portrait" "$wide"
+  windows "a|1|Chrome" "1|2|Ghostty"
+  "$desk" apply
+  : >"$FAKE/aerospace.calls"
+  local tool
+  mkdir "$FAKE/bin"
+  for tool in awk grep jq mktemp mv tr cut osascript sketchybar; do
+    printf '#!/bin/sh\necho %s >>"$FAKE/tools"\n' "$tool" >"$FAKE/bin/$tool"
+  done
+  chmod +x "$FAKE"/bin/*
+  # The fake aerospace needs the real tools, so it answers from a recording here.
+  aerospace list-workspaces --monitor all --empty >"$FAKE/empty"
+  aerospace list-workspaces --all --format '%{workspace} %{monitor-id} %{workspace-root-container-layout}' >"$FAKE/all"
+  printf '#!/bin/sh\necho "$1" >>"$FAKE/asked"\ncase "$*" in *--empty*) cat "$FAKE/empty" ;; *) cat "$FAKE/all" ;; esac\n' >"$FAKE/bin/aerospace"
+  chmod +x "$FAKE/bin/aerospace"
+  PATH="$FAKE/bin:$PATH" "$desk" orient
+  eq "aerospace calls" "$(paste -sd ' ' - <"$FAKE/asked")" "list-workspaces list-workspaces"
+  eq "other tools" "$(cat "$FAKE/tools" 2>/dev/null)" ""
+}
+
+test_status_lists_groups_and_primary() {
+  connect "$laptop" "$wide"
+  eq status "$("$desk" | tr -s ' ')" "1 Built-in Retina Display q w e r t a s d f g
+2 DELL P2425H (primary) 1 2 3 4 5"
+}
+
 test_orient_keeps_accordion() {
   connect "$laptop" "$portrait" "$wide"
   windows "a|1|Chrome"
