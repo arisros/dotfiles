@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Stateful stand-in for sketchybar. State lives in $FAKE:
+#   displays.json  answer to --query displays
+#   items          bar items in order, one per line
+#   props          <item> <key>=<value>, last one wins
+#   bar.log        reloads and bare calls
+set -u
+
+if [ $# -eq 0 ]; then
+  echo bare >>"$FAKE/bar.log"
+  exit 1
+fi
+
+item=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --query)
+      if [ "$2" = displays ]; then
+        cat "$FAKE/displays.json"
+      else
+        jq -Rn '{items: [inputs]}' <"$FAKE/items"
+      fi
+      shift 2
+      ;;
+    --reload) echo reload >>"$FAKE/bar.log" && shift ;;
+    --add)
+      grep -qx "$3" "$FAKE/items" || echo "$3" >>"$FAKE/items"
+      shift 4
+      ;;
+    --set) item=$2 && shift 2 ;;
+    --move)
+      awk -v i="$2" -v a="$4" '$0 != i { print } $0 == a { print i }' "$FAKE/items" >"$FAKE/items.tmp" &&
+        mv "$FAKE/items.tmp" "$FAKE/items"
+      shift 4
+      ;;
+    --remove)
+      grep -vx "$2" "$FAKE/items" >"$FAKE/items.tmp"
+      mv "$FAKE/items.tmp" "$FAKE/items"
+      shift 2
+      ;;
+    *=*) echo "$item $1" >>"$FAKE/props" && shift ;;
+    *) echo "fake sketchybar: $1" >&2 && exit 2 ;;
+  esac
+done

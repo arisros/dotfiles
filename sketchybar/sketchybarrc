@@ -2,6 +2,17 @@
 
 source $CONFIG_DIR/env.sh # Loads all defined colors
 
+# A reload does not stop the previous load, which keeps adding items to the cleared bar.
+load_pid_file="${TMPDIR:-/tmp}/sketchybarrc.pid"
+old_pid=$(cat "$load_pid_file" 2>/dev/null)
+echo $$ >"$load_pid_file"
+if [[ -n "$old_pid" && "$old_pid" != $$ && "$(ps -o command= -p "$old_pid")" == *sketchybarrc* ]]; then
+  kill "$old_pid" 2>/dev/null
+  while kill -0 "$old_pid" 2>/dev/null; do sleep 0.05; done
+  sleep 0.2
+  sketchybar --remove '/.*/'
+fi
+
 # bar props and defaults
 source $CONFIG_DIR/sketchy_defaults.sh
 source $CONFIG_DIR/aerospaces.sh

@@ -93,3 +93,18 @@ kbdScreenWatcher = hs.screen.watcher.new(function()
   builtInWasPresent = present
 end)
 kbdScreenWatcher:start()
+
+-- One dock plug fires several screen events, so wait for them to settle.
+deskTimer = hs.timer.delayed.new(3, function()
+  hs.task
+    .new(os.getenv("HOME") .. "/dotfiles/bin/desk", function(code, _, err)
+      if code ~= 0 then
+        hs.alert.show((err:gsub("%s+$", "")))
+      end
+    end, { "apply" })
+    :start()
+end)
+deskScreenWatcher = hs.screen.watcher.new(function()
+  deskTimer:start()
+end)
+deskScreenWatcher:start()
