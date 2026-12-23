@@ -6,35 +6,28 @@ get_count_monitors() {
     echo $count_monitors
 }
 
-# Maps an AeroSpace monitor ID to the correct sketchybar display number
-# by looking up monitor names: Mi 27 NFGL → display 2, Built-in → display 1, DELL → display 3
+MONITORS_STATE="$CACHE_DIR/monitors"
+
+list_monitor_displays() {
+    aerospace list-monitors --format '%{monitor-id} %{monitor-appkit-nsscreen-screens-id} %{monitor-name}' 2>/dev/null
+}
+
+# AeroSpace numbers monitors left to right, sketchybar by NSScreen order
 get_display_for_monitor() {
-    local aerospace_id="$1"
-    local monitors_json
-    monitors_json=$(aerospace list-monitors --json 2>/dev/null)
+    local display
+    display=$(list_monitor_displays | awk -v id="$1" '$1 == id { print $2 }')
+    echo "${display:-1}"
+}
 
-    # Single-screen mode: sketchybar only has display 1, so the name-based
-    # mapping below (which puts Built-in on display 2) would hide every item
-    # on a non-existent display. Always use display 1 when there's one monitor.
-    local monitor_count
-    monitor_count=$(jq 'length' <<< "$monitors_json" 2>/dev/null)
-    if [[ "$monitor_count" == "1" ]]; then
-        echo "1"
-        return
-    fi
+save_monitors() {
+    mkdir -p "$CACHE_DIR"
+    list_monitor_displays > "$MONITORS_STATE"
+}
 
-    local monitor_name
-    monitor_name=$(echo "$monitors_json" | jq -r --argjson id "$aerospace_id" \
-        '.[] | select(."monitor-id" == $id) | ."monitor-name"')
-
-    if echo "$monitor_name" | grep -qi "Mi"; then
-        echo "1"
-    elif echo "$monitor_name" | grep -qi "Built-in\|Built in\|Retina"; then
-        echo "2"
-    else
-        # Third monitor (e.g. DELL) — use display 3
-        echo "3"
-    fi
+monitors_changed() {
+    local current
+    current=$(list_monitor_displays)
+    [[ -n "$current" && "$current" != "$(cat "$MONITORS_STATE" 2>/dev/null)" ]]
 }
 
 focus_workspace() {

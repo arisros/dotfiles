@@ -4,6 +4,7 @@
 source "$CONFIG_DIR/env.sh" # Loads all defined colors
 source "$CONFIG_DIR/helper_sketchybar.sh"
 
+save_monitors
 sketchybar --add event aerospace_workspace_change
 count_monitors=$(get_count_monitors)
 divider_every=5
