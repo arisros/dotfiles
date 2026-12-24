@@ -71,7 +71,7 @@ flowchart LR
   H --> I["drift summary (report only)"]
 ```
 
-On macOS `sync_brewfile.sh` offers to trust each tap not yet in `~/.homebrew/trust.json`, then runs `brew bundle check` and offers `brew bundle install` when something is missing. Both questions are read from `/dev/tty`; without a terminal it only warns, so a pull from an IDE never hangs.
+On macOS `sync_brewfile.sh` offers to trust each tap not yet in `~/.homebrew/trust.json`, then runs `brew bundle check` and offers `brew bundle install --no-upgrade` when something is missing. It never upgrades: an upgraded app keeps running its old binary until restarted (AeroSpace refuses a mismatched CLI), so upgrades stay a manual `brew upgrade`. Both questions are read from `/dev/tty`; without a terminal it only warns, so a pull from an IDE never hangs.
 
 TPM plugins track their default branch, so a push to `arisros/ytta` reaches a machine on its next sync. nvim is not touched: `lazy-lock.json` is machine-local.
 
