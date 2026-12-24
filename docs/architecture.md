@@ -62,13 +62,16 @@ flowchart LR
   P["git pull"] -->|".githooks/post-merge"| C
   B --> C["stow -R (no adopt)"]
   C --> D["git hooks"]
-  D --> K["Karabiner rules (macOS)"]
+  D --> W["Brewfile: trust taps, install missing, asks first (macOS)"]
+  W --> K["Karabiner rules (macOS)"]
   K --> E["TPM install, update all, clean"]
   E --> F["tmux source-file if running"]
   F --> G["pull ~/.zsh-plugins/*"]
   G --> H["pull + install.sh each local plugin"]
   H --> I["drift summary (report only)"]
 ```
+
+On macOS `sync_brewfile.sh` offers to trust each tap not yet in `~/.homebrew/trust.json`, then runs `brew bundle check` and offers `brew bundle install` when something is missing. Both questions are read from `/dev/tty`; without a terminal it only warns, so a pull from an IDE never hangs.
 
 TPM plugins track their default branch, so a push to `arisros/ytta` reaches a machine on its next sync. nvim is not touched: `lazy-lock.json` is machine-local.
 
