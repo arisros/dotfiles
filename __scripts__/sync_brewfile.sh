@@ -65,9 +65,9 @@ printf '%s\n' "$missing" | grep '^→' | sed 's/^/  /'
 
 if confirm "Install ${missing_count:-the} missing Brewfile entries?"; then
   log 'brew bundle install'
-  brew bundle install --file="$bundle_file" || { warn 'brew bundle install failed'; exit 1; }
+  brew bundle install --no-upgrade --file="$bundle_file" || { warn 'brew bundle install failed'; exit 1; }
   exit "$status"
 fi
 
-warn "Brewfile not satisfied, run: brew bundle install --file=$BREWFILE"
+warn "Brewfile not satisfied, run: brew bundle install --no-upgrade --file=$BREWFILE"
 exit 1
