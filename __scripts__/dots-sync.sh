@@ -53,6 +53,9 @@ fi
 "$REPO_DIR/__scripts__/install_git_hooks.sh" >/dev/null || warn 'git hooks'
 
 if [ "$OS" = "darwin" ]; then
+  log 'Checking Brewfile'
+  "$REPO_DIR/__scripts__/sync_brewfile.sh" || warn 'Brewfile not satisfied'
+
   log 'Merging Karabiner rules'
   "$REPO_DIR/__scripts__/install_karabiner_rules.sh" >/dev/null || warn 'karabiner rules'
 fi
