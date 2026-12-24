@@ -26,8 +26,8 @@
     <key>ProcessType</key>
     <string>Interactive</string>
     <key>StandardOutPath</key>
-    <string>/tmp/sketchybar.out.log</string>
+    <string>__HOME__/Library/Logs/sketchybar.out.log</string>
     <key>StandardErrorPath</key>
-    <string>/tmp/sketchybar.err.log</string>
+    <string>__HOME__/Library/Logs/sketchybar.err.log</string>
 </dict>
 </plist>

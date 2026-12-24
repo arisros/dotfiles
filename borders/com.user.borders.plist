@@ -21,8 +21,8 @@
     <key>ProcessType</key>
     <string>Interactive</string>
     <key>StandardOutPath</key>
-    <string>/tmp/borders.out.log</string>
+    <string>__HOME__/Library/Logs/borders.out.log</string>
     <key>StandardErrorPath</key>
-    <string>/tmp/borders.err.log</string>
+    <string>__HOME__/Library/Logs/borders.err.log</string>
 </dict>
 </plist>
