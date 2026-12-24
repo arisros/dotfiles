@@ -38,6 +38,13 @@ untrusted_taps() {
     grep -vxF -f <(printf '%s\n' "$trusted") || true
 }
 
+bundle_file="$BREWFILE"
+if ! command -v code >/dev/null 2>&1; then
+  bundle_file="$(mktemp)"
+  trap 'rm -f "$bundle_file"' EXIT
+  grep -v '^vscode ' "$BREWFILE" >"$bundle_file"
+fi
+
 status=0
 
 for tap in $(untrusted_taps); do
@@ -49,7 +56,7 @@ for tap in $(untrusted_taps); do
   fi
 done
 
-if missing="$(brew bundle check --file="$BREWFILE" --verbose 2>&1)"; then
+if missing="$(brew bundle check --file="$bundle_file" --verbose 2>&1)"; then
   exit "$status"
 fi
 
@@ -58,7 +65,7 @@ printf '%s\n' "$missing" | grep '^→' | sed 's/^/  /'
 
 if confirm "Install ${missing_count:-the} missing Brewfile entries?"; then
   log 'brew bundle install'
-  brew bundle install --file="$BREWFILE" || { warn 'brew bundle install failed'; exit 1; }
+  brew bundle install --file="$bundle_file" || { warn 'brew bundle install failed'; exit 1; }
   exit "$status"
 fi
 
